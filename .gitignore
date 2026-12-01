@@ -42,3 +42,6 @@ next-env.d.ts
 
 # dados brutos exportados do Miro (regeráveis com scripts/)
 /miro-export/
+
+# rascunhos da skill `lesson` (publicados em content/lessons pela skill `publish-lesson`)
+/lessons/
