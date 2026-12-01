@@ -14,6 +14,7 @@ export const routes = {
   videos: { pt: "/videos", en: "/en/videos" },
   books: { pt: "/livros", en: "/en/books" },
   references: { pt: "/referencias", en: "/en/references" },
+  lessons: { pt: "/licoes", en: "/en/lessons" },
 } as const satisfies Record<string, Record<Locale, string>>;
 
 export type RouteKey = keyof typeof routes;
@@ -22,6 +23,10 @@ const topicBase: Record<Locale, string> = { pt: "/topicos", en: "/en/topics" };
 
 export const href = (lang: Locale, key: RouteKey) => routes[key][lang];
 export const topicHref = (lang: Locale, slug: string) => `${topicBase[lang]}/${slug}`;
+
+const lessonBase: Record<Locale, string> = { pt: "/licoes", en: "/en/lessons" };
+
+export const lessonHref = (lang: Locale, slug: string) => `${lessonBase[lang]}/${slug}`;
 
 /** hreflang/canonical de uma página que existe nos dois idiomas. */
 export function alternates(lang: Locale, paths: Record<Locale, string>) {
@@ -37,6 +42,8 @@ export function switchLocalePath(pathname: string, target: Locale): string {
   for (const lang of locales) {
     const topicPrefix = `${topicBase[lang]}/`;
     if (path.startsWith(topicPrefix)) return topicHref(target, path.slice(topicPrefix.length));
+    const lessonPrefix = `${lessonBase[lang]}/`;
+    if (path.startsWith(lessonPrefix)) return lessonHref(target, path.slice(lessonPrefix.length));
   }
   for (const key of Object.keys(routes) as RouteKey[]) {
     if (locales.some((lang) => routes[key][lang] === path)) return routes[key][target];

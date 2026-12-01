@@ -3,9 +3,10 @@ import Link from "next/link";
 import { ArticleSearch, type ArticleEntry } from "@/components/article-search";
 import { BookCard, ExternalIcon, LangTag, LinkRow, PageHeader, SectionTitle } from "@/components/ui";
 import { YouTube } from "@/components/youtube";
+import { lessons } from "@/data/lessons";
 import { blogs, newsletters } from "@/data/library";
-import { alternates, type Locale, routes, topicHref } from "@/i18n/config";
-import { getContent } from "@/i18n/content";
+import { alternates, lessonHref, type Locale, routes, topicHref } from "@/i18n/config";
+import { findTopic, getContent } from "@/i18n/content";
 import { getDictionary } from "@/i18n/ui";
 
 // ── Cursos ──────────────────────────────────────────────────
@@ -121,6 +122,51 @@ export function VideosView({ lang }: { lang: Locale }) {
             </div>
           </section>
         ))}
+      </div>
+    </>
+  );
+}
+
+// ── Lições ──────────────────────────────────────────────────
+
+export function lessonsMetadata(lang: Locale): Metadata {
+  const d = getDictionary(lang).library;
+  return { title: d.lessonsMetaTitle, description: d.lessonsMetaDescription, alternates: alternates(lang, routes.lessons) };
+}
+
+export function LessonsView({ lang }: { lang: Locale }) {
+  const d = getDictionary(lang).library;
+  return (
+    <>
+      <PageHeader eyebrow={d.eyebrow} title={d.lessonsTitle}>
+        {d.lessonsIntro} {d.lessonsNote}
+      </PageHeader>
+      <div className="mx-auto max-w-6xl px-4 pb-16 sm:px-6">
+        <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {lessons.map((l) => {
+            const topic = l.topic ? findTopic(lang, l.topic)?.topic : undefined;
+            return (
+              <li key={l.slug} className="flex h-full flex-col rounded-xl border border-border bg-surface p-5">
+                <span className="flex items-center gap-2 text-xs text-muted">
+                  {topic ? (
+                    <Link href={topicHref(lang, topic.slug)} className="font-medium underline-offset-4 hover:underline">
+                      {topic.title}
+                    </Link>
+                  ) : null}
+                  <LangTag lang={l.lang} />
+                  <time dateTime={l.date} className="ml-auto font-mono">
+                    {l.date}
+                  </time>
+                </span>
+                <Link href={lessonHref(lang, l.slug)} className="group mt-3 flex flex-1 flex-col">
+                  <span className="font-semibold text-pretty group-hover:underline group-hover:underline-offset-4">{l.title[lang]}</span>
+                  <span className="mt-2 flex-1 text-sm text-pretty text-muted">{l.summary[lang]}</span>
+                  <span className="mt-4 text-sm font-medium">{d.readLesson} →</span>
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
       </div>
     </>
   );

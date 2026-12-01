@@ -5,9 +5,10 @@ import { DiagramView } from "@/components/diagrams";
 import { DoneToggle } from "@/components/progress";
 import { BookCard, Chip, FigureBlock, LinkRow, SectionTitle } from "@/components/ui";
 import { YouTube } from "@/components/youtube";
+import { lessonsForTopic } from "@/data/lessons";
 import { studyingNow } from "@/data/profile";
 import { allTopics } from "@/data/roadmap";
-import { alternates, href, type Locale, topicHref } from "@/i18n/config";
+import { alternates, href, lessonHref, type Locale, topicHref } from "@/i18n/config";
 import { findTopic, getContent } from "@/i18n/content";
 import { getDictionary } from "@/i18n/ui";
 import { phaseTheme } from "@/lib/theme";
@@ -41,6 +42,7 @@ export function TopicView({ lang, slug }: { lang: Locale; slug: string }) {
   const t = phaseTheme[phase.color];
   const position = phase.topics.findIndex((x) => x.slug === topic.slug) + 1;
   const books = (topic.books ?? []).map((id) => bookById[id]).filter(Boolean);
+  const lessons = lessonsForTopic(topic.slug);
   const hasVisuals = !!(topic.diagrams?.length || topic.figures?.length);
 
   return (
@@ -144,6 +146,25 @@ export function TopicView({ lang, slug }: { lang: Locale; slug: string }) {
                 <FigureBlock key={f.image} figure={f} lang={lang} />
               ))}
             </div>
+          </section>
+        )}
+
+        {lessons.length > 0 && (
+          <section>
+            <SectionTitle count={lessons.length}>{d.lessons}</SectionTitle>
+            <ul className="-mx-3 space-y-1">
+              {lessons.map((l) => (
+                <li key={l.slug}>
+                  <Link
+                    href={lessonHref(lang, l.slug)}
+                    className="group flex flex-col rounded-lg border border-transparent px-3 py-2.5 transition-colors hover:border-border hover:bg-surface"
+                  >
+                    <span className="font-medium text-pretty group-hover:underline group-hover:underline-offset-4">{l.title[lang]}</span>
+                    <span className="mt-0.5 text-sm text-pretty text-muted">{l.summary[lang]}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
           </section>
         )}
 

@@ -15,6 +15,19 @@ export type Video = {
   channel: string;
 };
 
+export type Lesson = {
+  /** Nome do arquivo em content/licoes/<slug>.html e URL /licoes/<slug>. */
+  slug: string;
+  title: { pt: string; en: string };
+  summary: { pt: string; en: string };
+  /** Slug do tópico do roadmap em que a lição aparece. */
+  topic?: string;
+  /** Idioma em que a lição foi escrita. */
+  lang: "pt" | "en";
+  /** AAAA-MM-DD */
+  date: string;
+};
+
 export type Figure = {
   image: ImageKey;
   alt: string;

@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { href, htmlLang, type Locale, type RouteKey, switchLocalePath } from "@/i18n/config";
 import { getDictionary } from "@/i18n/ui";
 
-const keys: RouteKey[] = ["home", "roadmap", "courses", "articles", "videos", "books", "references"];
+const keys: RouteKey[] = ["home", "roadmap", "courses", "articles", "videos", "lessons", "books", "references"];
 
 export function SiteNav({ lang }: { lang: Locale }) {
   const pathname = usePathname();
