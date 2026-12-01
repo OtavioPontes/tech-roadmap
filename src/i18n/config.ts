@@ -14,7 +14,7 @@ export const routes = {
   videos: { pt: "/videos", en: "/en/videos" },
   books: { pt: "/livros", en: "/en/books" },
   references: { pt: "/referencias", en: "/en/references" },
-  lessons: { pt: "/licoes", en: "/en/lessons" },
+  lessons: { pt: "/lessons", en: "/en/lessons" },
 } as const satisfies Record<string, Record<Locale, string>>;
 
 export type RouteKey = keyof typeof routes;
@@ -24,7 +24,7 @@ const topicBase: Record<Locale, string> = { pt: "/topicos", en: "/en/topics" };
 export const href = (lang: Locale, key: RouteKey) => routes[key][lang];
 export const topicHref = (lang: Locale, slug: string) => `${topicBase[lang]}/${slug}`;
 
-const lessonBase: Record<Locale, string> = { pt: "/licoes", en: "/en/lessons" };
+const lessonBase: Record<Locale, string> = { pt: "/lessons", en: "/en/lessons" };
 
 export const lessonHref = (lang: Locale, slug: string) => `${lessonBase[lang]}/${slug}`;
 

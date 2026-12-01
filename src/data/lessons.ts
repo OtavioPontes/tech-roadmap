@@ -1,7 +1,8 @@
 import type { Lesson } from "./types";
 
-// Lições: o HTML gerado pela skill `lesson` fica em content/licoes/<slug>.html e vira a página
-// /licoes/<slug> (scripts/build-lessons.mjs adapta ao layout e ao tema escuro). Mais recente primeiro.
+// Lições: o HTML gerado pela skill `lesson` fica em content/lessons/<slug>.<pt|en>.html e vira as páginas
+// /lessons/<slug> e /en/lessons/<slug> (scripts/build-lessons.mjs adapta ao layout e ao tema escuro).
+// Mais recente primeiro.
 export const lessons: Lesson[] = [
   {
     slug: "saga-pattern",
@@ -14,7 +15,6 @@ export const lessons: Lesson[] = [
       en: "When an order crosses several services, each with its own database, there is no single ROLLBACK. A saga replaces the big transaction with local transactions that can be compensated.",
     },
     topic: "consistencia-de-dados",
-    lang: "pt",
     date: "2026-11-30",
   },
   {
@@ -25,7 +25,6 @@ export const lessons: Lesson[] = [
       en: "How to stop a single client from consuming the capacity of an API that everyone else also uses.",
     },
     topic: "disponibilidade-e-resiliencia",
-    lang: "pt",
     date: "2026-11-29",
   },
 ];

@@ -2,12 +2,12 @@
 // roda dentro do layout do site: CSS com escopo em `.lesson`, cores trocadas pela paleta escura
 // do site e as fontes do site no lugar das do Google Fonts.
 //
-// Entrada: content/licoes/<slug>.html — Saída: src/data/lessons-content.ts (gerado, não editar)
+// Entrada: content/lessons/<slug>.<pt|en>.html — Saída: src/data/lessons-content.ts (gerado, não editar)
 // Roda sozinho antes de `npm run dev` e `npm run build`.
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
-const SRC = "content/licoes";
+const SRC = "content/lessons";
 const OUT = "src/data/lessons-content.ts";
 
 // Paleta das lições (STYLE.md da skill `lesson`) → paleta escura do site (src/app/globals.css).
@@ -127,18 +127,20 @@ function convert(file) {
 }
 
 const content = {};
-for (const name of readdirSync(SRC).filter((f) => f.endsWith(".html")).sort()) {
-  content[name.replace(/\.html$/, "")] = convert(join(SRC, name));
+for (const name of readdirSync(SRC).sort()) {
+  const m = name.match(/^(.+)\.(pt|en)\.html$/);
+  if (!m) throw new Error(`${SRC}/${name}: use <slug>.pt.html ou <slug>.en.html`);
+  (content[m[1]] ??= {})[m[2]] = convert(join(SRC, name));
 }
 
 writeFileSync(
   OUT,
-  `// Gerado por scripts/build-lessons.mjs a partir de content/licoes/*.html. Não editar à mão.\n\n` +
+  `// Gerado por scripts/build-lessons.mjs a partir de content/lessons/*.html. Não editar à mão.\n\n` +
     `export type LessonContent = { css: string; html: string; scripts: string[] };\n\n` +
-    `export const lessonContent: Record<string, LessonContent> = ${JSON.stringify(content, null, 2)};\n`,
+    `export const lessonContent: Record<string, Partial<Record<"pt" | "en", LessonContent>>> = ${JSON.stringify(content, null, 2)};\n`,
 );
 
-console.log(`lessons: ${Object.keys(content).join(", ")} → ${OUT}`);
+console.log(`lessons: ${Object.entries(content).map(([s, l]) => `${s} (${Object.keys(l).join("/")})`).join(", ")} → ${OUT}`);
 if (unmapped.size) {
   console.warn(`lessons: cores sem par escuro em scripts/build-lessons.mjs (DARK): ${[...unmapped].join(", ")}`);
 }

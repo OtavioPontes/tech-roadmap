@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Saga pattern — transactions that span microservices</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&family=Oxanium:wght@600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    color-scheme: light;
+    --bg:#FFFFFF; --subtle:#F5F7F9;
+    --ink:#1B2632; --body:#263444; --muted:#4A5D72; --faint:#677A8E;
+    --line:#E3E8ED; --line2:#CBD3DB;
+    --sand-bg:#FCFAF7; --sand-bd:#E6D5C1; --sand-tx:#5B4630;
+    --terms:#5A4BD1; --terms-bg:#ECEAFB;
+    --ok:#2F8A5B; --ok-bg:#E3F3EA; --bad:#B83A31; --bad-bg:#FBE6E3;
+    --focus:#3767A8;
+    --blue:#3767A8; --amber:#94600C; --purple:#5A4BD1; --green:#2F8A5B; --teal:#0E7C86; --sandc:#8A6A3F;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--body);font:16px/1.65 Onest,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  main{max-width:760px;margin:0 auto;padding:48px 16px 80px}
+  h1{font-weight:700;font-size:clamp(24px,3.4vw,30px);letter-spacing:-0.03em;color:var(--ink);text-wrap:balance;margin:0 0 8px;line-height:1.2}
+  h2{font-weight:600;font-size:20px;letter-spacing:-0.03em;color:var(--ink);text-wrap:balance;margin:6px 0 12px;line-height:1.3}
+  h3{font-weight:600;font-size:16px;color:var(--ink);margin:22px 0 6px}
+  .promise{color:var(--muted);font-size:17px;margin:0 0 24px}
+  section{margin-top:48px;padding-top:28px;border-top:1px solid var(--line)}
+  .sh{display:flex;align-items:center;gap:10px;font:600 12px Oxanium,system-ui,sans-serif;text-transform:uppercase;letter-spacing:.08em}
+  .sh .ic{width:26px;height:26px;border-radius:4px;display:grid;place-items:center;background:color-mix(in srgb,var(--c) 12%,transparent);color:var(--c)}
+  .sh{color:var(--c)}
+  .sh svg{width:16px;height:16px}
+  p{margin:0 0 14px}
+  code,.mono{font-family:"JetBrains Mono",ui-monospace,Consolas,monospace;font-size:.88em;font-variant-numeric:tabular-nums}
+  p code,li code,td code{background:var(--subtle);border:1px solid var(--line);border-radius:4px;padding:1px 5px}
+  pre{background:#0F161E;color:#D9DFE5;border-radius:4px;padding:14px 16px;overflow:auto;font:13.5px/1.6 "JetBrains Mono",ui-monospace,Consolas,monospace;margin:0 0 16px}
+  pre .k{color:#8FB4E8} pre .c{color:#7E8C9A}
+  figure{margin:18px 0 20px;border:1px solid var(--line);border-radius:4px;padding:12px;background:var(--bg)}
+  figure svg{display:block;width:100%;height:auto}
+  .map{border-color:var(--line2)}
+  svg text{font-family:Onest,system-ui,sans-serif}
+  svg .mono{font-family:"JetBrains Mono",ui-monospace,monospace}
+  .key{background:var(--sand-bg);border:1px solid var(--sand-bd);border-radius:4px;padding:16px 18px;margin:20px 0}
+  .key h3{color:var(--sand-tx);margin:0 0 6px}
+  .key p{margin:0;color:var(--sand-tx)}
+  table{width:100%;border-collapse:collapse;margin:8px 0 18px;font-size:15px}
+  th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+  th{background:var(--subtle);font-weight:500;color:var(--ink)}
+  ol.steps,ul{padding-left:22px;margin:0 0 14px}
+  li{margin:4px 0}
+  .tag{display:inline-block;font:500 12px "JetBrains Mono",monospace;padding:1px 6px;border-radius:4px;border:1px solid}
+  .t-comp{color:var(--blue);border-color:color-mix(in srgb,var(--blue) 40%,transparent);background:color-mix(in srgb,var(--blue) 8%,transparent)}
+  .t-piv{color:var(--amber);border-color:color-mix(in srgb,var(--amber) 40%,transparent);background:color-mix(in srgb,var(--amber) 8%,transparent)}
+  .t-ret{color:#246B47;border-color:color-mix(in srgb,var(--green) 40%,transparent);background:color-mix(in srgb,var(--green) 8%,transparent)}
+  dl.terms{margin:0}
+  dl.terms dt{color:var(--terms);font-weight:600;margin-top:14px}
+  dl.terms dd{margin:2px 0 0}
+  dl.terms .avoid{color:var(--faint);font-size:14px}
+  .q{border:1px solid var(--line);border-radius:4px;padding:16px;margin:14px 0}
+  .q > p{color:var(--ink);font-weight:500}
+  .opt{display:block;width:100%;text-align:left;font:inherit;font-size:15px;color:var(--body);background:var(--bg);border:1px solid var(--line2);border-radius:4px;padding:10px 12px;margin:8px 0;cursor:pointer}
+  .opt:hover{background:var(--subtle)}
+  .opt:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+  .opt.right{background:var(--ok-bg);border-color:var(--ok);color:var(--ok)}
+  .opt.wrong{background:var(--bad-bg);border-color:var(--bad);color:var(--bad)}
+  .why{display:none;margin-top:10px;padding:10px 12px;border:1px solid var(--line);border-radius:4px;background:var(--subtle);font-size:15px}
+  .q.done .why{display:block}
+  .src li{margin:8px 0}
+  .next{display:inline-block;margin-left:6px;font:500 12px Onest,sans-serif;color:var(--sand-tx);background:var(--sand-bg);border:1px solid var(--sand-bd);border-radius:4px;padding:0 6px}
+  a{color:var(--blue)}
+  @media print{
+    .why{display:block!important}
+    section{break-inside:avoid-page}
+    figure{break-inside:avoid}
+  }
+</style>
+</head>
+<body>
+<main>
+
+<h1>The Saga pattern: how to “undo” a purchase that went through four microservices</h1>
+<p class="promise">When an order crosses several services, each with its own database, there is no single <code>ROLLBACK</code>. A saga replaces the one giant transaction with a sequence of local transactions, each with a way to be undone.</p>
+
+<!-- MAP -->
+<figure class="map" aria-label="Map: a client calls the Orders service; Orders, Inventory, Payments and Shipping each have their own database; the Saga coordinates all four">
+<svg viewBox="0 0 720 250" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <marker id="mb" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#3767A8"/></marker>
+  </defs>
+  <!-- saga bar -->
+  <rect x="150" y="18" width="550" height="46" rx="4" fill="#FCFAF7" stroke="#C9A96E" stroke-width="1.5"/>
+  <text x="425" y="47" text-anchor="middle" font-size="15" font-weight="600" fill="#5B4630">“Create order” saga: coordinates the local transactions</text>
+  <!-- dashed drops -->
+  <g stroke="#C9A96E" stroke-width="1.5" stroke-dasharray="4 4">
+    <line x1="210" y1="64" x2="210" y2="112"/><line x1="350" y1="64" x2="350" y2="112"/>
+    <line x1="490" y1="64" x2="490" y2="112"/><line x1="630" y1="64" x2="630" y2="112"/>
+  </g>
+  <!-- client -->
+  <rect x="16" y="112" width="100" height="46" rx="4" fill="#F5F7F9" stroke="#CBD3DB"/>
+  <text x="66" y="140" text-anchor="middle" font-size="14" fill="#1B2632">Client</text>
+  <line x1="116" y1="135" x2="148" y2="135" stroke="#3767A8" stroke-width="1.5" marker-end="url(#mb)"/>
+  <!-- services -->
+  <g font-size="14" fill="#1B2632" text-anchor="middle">
+    <rect x="150" y="112" width="120" height="46" rx="4" fill="#fff" stroke="#CBD3DB"/><text x="210" y="140">Orders</text>
+    <rect x="290" y="112" width="120" height="46" rx="4" fill="#fff" stroke="#CBD3DB"/><text x="350" y="140">Inventory</text>
+    <rect x="430" y="112" width="120" height="46" rx="4" fill="#fff" stroke="#CBD3DB"/><text x="490" y="140">Payments</text>
+    <rect x="570" y="112" width="120" height="46" rx="4" fill="#fff" stroke="#CBD3DB"/><text x="630" y="140">Shipping</text>
+  </g>
+  <!-- dbs -->
+  <g stroke="#CBD3DB" fill="#F5F7F9">
+    <g transform="translate(190,184)"><path d="M0 6v30c0 4 18 8 20 8s20-4 20-8V6"/><ellipse cx="20" cy="6" rx="20" ry="6"/></g>
+    <g transform="translate(330,184)"><path d="M0 6v30c0 4 18 8 20 8s20-4 20-8V6"/><ellipse cx="20" cy="6" rx="20" ry="6"/></g>
+    <g transform="translate(470,184)"><path d="M0 6v30c0 4 18 8 20 8s20-4 20-8V6"/><ellipse cx="20" cy="6" rx="20" ry="6"/></g>
+    <g transform="translate(610,184)"><path d="M0 6v30c0 4 18 8 20 8s20-4 20-8V6"/><ellipse cx="20" cy="6" rx="20" ry="6"/></g>
+  </g>
+  <g stroke="#CBD3DB"><line x1="210" y1="158" x2="210" y2="178"/><line x1="350" y1="158" x2="350" y2="178"/><line x1="490" y1="158" x2="490" y2="178"/><line x1="630" y1="158" x2="630" y2="178"/></g>
+  <text x="425" y="246" text-anchor="middle" font-size="12" fill="#677A8E">one database per service</text>
+</svg>
+</figure>
+
+<!-- RUNG 1 -->
+<section>
+  <div class="sh" style="--c:var(--blue)"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.7 13.4a2 2 0 0 0 2 1.6h9.7a2 2 0 0 0 2-1.6L23 6H6"/></svg></span>The scenario</div>
+  <h2>Ana buys 2 headphones at $150 each</h2>
+  <p>In a store that is still a <strong>monolith</strong>, Ana’s order <code>#1042</code> is a single transaction in the application’s single database:</p>
+<pre><span class="k">BEGIN</span>;
+  <span class="k">INSERT INTO</span> orders    (id, customer, total, status) <span class="k">VALUES</span> (1042, 'ana', 300, 'APPROVED');
+  <span class="k">UPDATE</span> inventory <span class="k">SET</span> qty = qty - 2         <span class="k">WHERE</span> sku = 'PHONE-X';
+  <span class="k">UPDATE</span> wallets   <span class="k">SET</span> balance = balance - 300 <span class="k">WHERE</span> customer = 'ana';
+  <span class="k">INSERT INTO</span> shipments (order_id) <span class="k">VALUES</span> (1042);
+<span class="k">COMMIT</span>;  <span class="c">-- if any line fails: ROLLBACK and nothing happened</span></pre>
+  <p>That is the ACID guarantee: either all four changes happen, or none do. If Ana’s balance does not cover $300, the database undoes everything on its own.</p>
+  <p>Now the store grows and gets split into microservices: <em>Orders</em>, <em>Inventory</em>, <em>Payments</em> and <em>Shipping</em>, each with <strong>its own database</strong> (the <em>Database per Service</em> pattern). The four lines above now live in four different databases.</p>
+</section>
+
+<!-- RUNG 2 -->
+<section>
+  <div class="sh" style="--c:var(--bad)"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></svg></span>What breaks</div>
+  <h2>The payment fails at step three, and the first two steps are already saved</h2>
+  <p>Each service runs its own <code>COMMIT</code> on its own database, one after the other:</p>
+<figure aria-label="Order created, stock reserved, payment declined; inconsistent final state">
+<svg viewBox="0 0 720 250" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <marker id="mb2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#3767A8"/></marker>
+  </defs>
+  <g font-size="13" text-anchor="middle">
+    <rect x="10" y="20" width="200" height="70" rx="4" fill="#fff" stroke="#CBD3DB"/>
+    <text x="110" y="44" fill="#677A8E" font-size="12">1 · Orders</text>
+    <text x="110" y="66" fill="#1B2632">#1042 created, PENDING</text>
+    <text x="110" y="82" fill="#2F8A5B" class="mono" font-size="12">COMMIT ✓</text>
+
+    <rect x="260" y="20" width="200" height="70" rx="4" fill="#fff" stroke="#CBD3DB"/>
+    <text x="360" y="44" fill="#677A8E" font-size="12">2 · Inventory</text>
+    <text x="360" y="66" fill="#1B2632">PHONE-X: 10 → 8 (reserved)</text>
+    <text x="360" y="82" fill="#2F8A5B" class="mono" font-size="12">COMMIT ✓</text>
+
+    <rect x="510" y="20" width="200" height="70" rx="4" fill="#FBE6E3" stroke="#B83A31"/>
+    <text x="610" y="44" fill="#B83A31" font-size="12">3 · Payments</text>
+    <text x="610" y="66" fill="#B83A31">charge $300: balance $120</text>
+    <text x="610" y="82" fill="#B83A31" class="mono" font-size="12">DECLINED ✗</text>
+  </g>
+  <line x1="210" y1="55" x2="256" y2="55" stroke="#3767A8" stroke-width="1.5" marker-end="url(#mb2)"/>
+  <line x1="460" y1="55" x2="506" y2="55" stroke="#3767A8" stroke-width="1.5" marker-end="url(#mb2)"/>
+  <text x="360" y="128" text-anchor="middle" font-size="13" fill="#4A5D72">Final state of the databases — nobody rolled back steps 1 and 2</text>
+  <g font-size="13" text-anchor="middle">
+    <rect x="10" y="146" width="220" height="80" rx="4" fill="#FBE6E3" stroke="#B83A31"/>
+    <text x="120" y="176" fill="#B83A31">Order #1042</text>
+    <text x="120" y="198" fill="#B83A31">PENDING forever</text>
+    <rect x="250" y="146" width="220" height="80" rx="4" fill="#FBE6E3" stroke="#B83A31"/>
+    <text x="360" y="176" fill="#B83A31">2 headphones stuck</text>
+    <text x="360" y="198" fill="#B83A31">in a sale that doesn’t exist</text>
+    <rect x="490" y="146" width="220" height="80" rx="4" fill="#F5F7F9" stroke="#CBD3DB"/>
+    <text x="600" y="176" fill="#1B2632">Shipping</text>
+    <text x="600" y="198" fill="#677A8E">never called</text>
+  </g>
+</svg>
+</figure>
+  <p>If there were 10 headphones in stock, the store now shows 8 available, even though nobody bought anything. Ana sees an order “processing” that never finishes. Multiply that by thousands of orders a day.</p>
+</section>
+
+<!-- RUNG 3 -->
+<section>
+  <div class="sh" style="--c:var(--amber)"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01"/></svg></span>Why it breaks</div>
+  <h2>No transaction can span four databases</h2>
+  <p>Payments’ <code>ROLLBACK</code> only undoes what the <em>Payments database</em> did. The <code>COMMIT</code>s in Orders and Inventory are already final in their own databases. The ACID guarantee belonged to <strong>one</strong> database; by splitting the data, we lost atomicity across them.</p>
+  <p>The classic way out would be a distributed transaction (<em>two-phase commit</em>, 2PC): a coordinator locks all four databases and only commits once every one of them votes “yes”. In microservices that is usually not an option: it requires every database and the message broker to support 2PC, and they all stay blocked waiting for the slowest one. Chris Richardson sums up the constraint in one sentence: <em>“2PC is not an option.”</em></p>
+  <p>So the real problem is: <strong>how do you keep data consistent across services without a distributed transaction?</strong></p>
+</section>
+
+<!-- RUNG 4 -->
+<section>
+  <div class="sh" style="--c:var(--purple)"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L2 12V2h10l8.6 8.6a2 2 0 0 1 0 2.8z"/><circle cx="7" cy="7" r="1.5"/></svg></span>The name</div>
+  <h2>Saga</h2>
+  <p>A <strong>saga</strong> is a sequence of <strong>local transactions</strong> (each one in a single service, with normal ACID inside it) in which every step that may need to be undone has a <strong>compensating transaction</strong> that applies the opposite effect. If a step fails, the saga runs the compensations of the steps already completed, from the last to the first.</p>
+  <p>The term comes from the paper <em>“Sagas”</em> by Hector Garcia-Molina and Kenneth Salem (ACM SIGMOD, 1987), written about long-lived transactions inside a single database. Microservices inherited the idea because they have the same problem for a different reason: you cannot hold one single transaction open.</p>
+  <div class="key">
+    <h3>The key idea</h3>
+    <p>You don’t undo the past with <code>ROLLBACK</code>; you write a <strong>new</strong> fact that cancels it (“release the 2 headphones”, “cancel order #1042”). Consistency stops being immediate and becomes <em>eventual</em>: there is a window in which the databases disagree, and the saga guarantees that window ends.</p>
+  </div>
+</section>
+
+<!-- RUNG 5 -->
+<section>
+  <div class="sh" style="--c:var(--green)"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span>How it’s solved</div>
+  <h2>Steps, compensations and a point of no return</h2>
+
+  <h3>1 · Every step gets its “undo”</h3>
+  <p>This removes the <strong>stuck stock</strong> and the <strong>order that never ends</strong>: when Payments declines, the saga runs <code>C2</code> and <code>C1</code>.</p>
+<figure aria-label="Saga steps T1 to T4, failure at T3 and compensations C2 and C1 in reverse order">
+<svg viewBox="0 0 720 230" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <marker id="mb3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#3767A8"/></marker>
+    <marker id="ms3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#C9A96E"/></marker>
+  </defs>
+  <g font-size="13" text-anchor="middle">
+    <rect x="10" y="20" width="150" height="62" rx="4" fill="#fff" stroke="#3767A8"/>
+    <text x="85" y="44" class="mono" font-size="12" fill="#3767A8">T1 · compensable</text>
+    <text x="85" y="66" fill="#1B2632">Create PENDING order</text>
+
+    <rect x="190" y="20" width="150" height="62" rx="4" fill="#fff" stroke="#3767A8"/>
+    <text x="265" y="44" class="mono" font-size="12" fill="#3767A8">T2 · compensable</text>
+    <text x="265" y="66" fill="#1B2632">Reserve 2 headphones</text>
+
+    <rect x="370" y="20" width="150" height="62" rx="4" fill="#FBE6E3" stroke="#B83A31"/>
+    <text x="445" y="44" class="mono" font-size="12" fill="#94600C">T3 · pivot</text>
+    <text x="445" y="66" fill="#B83A31">Charge $300 ✗</text>
+
+    <rect x="550" y="20" width="160" height="62" rx="4" fill="#F5F7F9" stroke="#CBD3DB" stroke-dasharray="4 4"/>
+    <text x="630" y="44" class="mono" font-size="12" fill="#2F8A5B">T4 · retryable</text>
+    <text x="630" y="66" fill="#677A8E">Schedule shipping</text>
+  </g>
+  <line x1="160" y1="51" x2="186" y2="51" stroke="#3767A8" stroke-width="1.5" marker-end="url(#mb3)"/>
+  <line x1="340" y1="51" x2="366" y2="51" stroke="#3767A8" stroke-width="1.5" marker-end="url(#mb3)"/>
+  <line x1="520" y1="51" x2="546" y2="51" stroke="#CBD3DB" stroke-width="1.5" stroke-dasharray="4 4"/>
+  <!-- compensations -->
+  <g font-size="13" text-anchor="middle">
+    <rect x="10" y="140" width="150" height="62" rx="4" fill="#FCFAF7" stroke="#C9A96E"/>
+    <text x="85" y="164" class="mono" font-size="12" fill="#8A6A3F">C1</text>
+    <text x="85" y="186" fill="#5B4630">Order → CANCELED</text>
+    <rect x="190" y="140" width="150" height="62" rx="4" fill="#FCFAF7" stroke="#C9A96E"/>
+    <text x="265" y="164" class="mono" font-size="12" fill="#8A6A3F">C2</text>
+    <text x="265" y="186" fill="#5B4630">Release 2 (8 → 10)</text>
+  </g>
+  <path d="M445 82 V120 H265 V136" fill="none" stroke="#C9A96E" stroke-width="1.5" marker-end="url(#ms3)"/>
+  <line x1="190" y1="171" x2="164" y2="171" stroke="#C9A96E" stroke-width="1.5" marker-end="url(#ms3)"/>
+  <text x="560" y="176" font-size="12" fill="#677A8E">compensates from the</text>
+  <text x="560" y="192" font-size="12" fill="#677A8E">last step to the first</text>
+</svg>
+</figure>
+
+  <h3>2 · Classify each step by what happens if it goes wrong</h3>
+  <p>Not every step can be undone (a sent email doesn’t come back). That is why the saga splits transactions into three kinds, and their <strong>order</strong> matters:</p>
+  <table>
+    <tr><th>Kind</th><th>What it is</th><th>In order #1042</th></tr>
+    <tr><td><span class="tag t-comp">compensable</span></td><td>Can be cancelled by another transaction with the opposite effect.</td><td>T1 create order, T2 reserve headphones</td></tr>
+    <tr><td><span class="tag t-piv">pivot</span></td><td>The point of no return: if it commits, the saga runs to the end; if it fails, the saga compensates.</td><td>T3 charge $300</td></tr>
+    <tr><td><span class="tag t-ret">retryable</span></td><td>Comes after the pivot and is idempotent: if it fails, it is retried until it succeeds.</td><td>T4 schedule shipping, send email</td></tr>
+  </table>
+  <p>This removes the risk of getting <strong>stuck halfway with no way back</strong>: everything irreversible sits at the pivot or after it, where the saga only moves forward.</p>
+
+  <h3>3 · Decide who drives the sequence</h3>
+  <p>Someone has to know that T3 comes after T2, and that a decline at T3 triggers C2 and C1. There are two ways:</p>
+<figure aria-label="Choreography: services exchange events with each other. Orchestration: a central orchestrator sends commands and receives replies">
+<svg viewBox="0 0 720 300" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <marker id="mb4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#3767A8"/></marker>
+    <marker id="ms4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#C9A96E"/></marker>
+    <marker id="mr4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#B83A31"/></marker>
+  </defs>
+  <text x="170" y="20" text-anchor="middle" font-size="14" font-weight="600" fill="#1B2632">Choreography</text>
+  <text x="545" y="20" text-anchor="middle" font-size="14" font-weight="600" fill="#1B2632">Orchestration</text>
+  <line x1="360" y1="10" x2="360" y2="290" stroke="#E3E8ED"/>
+  <!-- choreography -->
+  <g font-size="13" text-anchor="middle" fill="#1B2632">
+    <rect x="20" y="40" width="110" height="40" rx="4" fill="#fff" stroke="#CBD3DB"/><text x="75" y="65">Orders</text>
+    <rect x="210" y="130" width="110" height="40" rx="4" fill="#fff" stroke="#CBD3DB"/><text x="265" y="155">Inventory</text>
+    <rect x="20" y="230" width="110" height="40" rx="4" fill="#fff" stroke="#CBD3DB"/><text x="75" y="255">Payments</text>
+  </g>
+  <path d="M130 60 H265 V126" fill="none" stroke="#3767A8" stroke-width="1.5" marker-end="url(#mb4)"/>
+  <text x="200" y="52" text-anchor="middle" font-size="11" class="mono" fill="#3767A8">OrderCreated</text>
+  <path d="M265 170 V250 H134" fill="none" stroke="#3767A8" stroke-width="1.5" marker-end="url(#mb4)"/>
+  <text x="200" y="244" text-anchor="middle" font-size="11" class="mono" fill="#3767A8">StockReserved</text>
+  <path d="M60 230 V84" fill="none" stroke="#B83A31" stroke-width="1.5" marker-end="url(#mr4)"/>
+  <path d="M90 230 V190 H180 V150 H206" fill="none" stroke="#B83A31" stroke-width="1.5" marker-end="url(#mr4)"/>
+  <text x="34" y="160" font-size="11" class="mono" fill="#B83A31" transform="rotate(-90 34 160)" text-anchor="middle">PaymentDeclined</text>
+  <!-- orchestration -->
+  <g font-size="13" text-anchor="middle" fill="#1B2632">
+    <rect x="470" y="125" width="150" height="50" rx="4" fill="#FCFAF7" stroke="#C9A96E" stroke-width="1.5"/><text x="545" y="148" fill="#5B4630">Orchestrator</text><text x="545" y="165" font-size="11" fill="#8A6A3F">“Create order”</text>
+    <rect x="385" y="40" width="110" height="40" rx="4" fill="#fff" stroke="#CBD3DB"/><text x="440" y="65">Orders</text>
+    <rect x="595" y="40" width="110" height="40" rx="4" fill="#fff" stroke="#CBD3DB"/><text x="650" y="65">Inventory</text>
+    <rect x="490" y="230" width="110" height="40" rx="4" fill="#fff" stroke="#CBD3DB"/><text x="545" y="255">Payments</text>
+  </g>
+  <line x1="490" y1="125" x2="455" y2="84" stroke="#3767A8" stroke-width="1.5" marker-end="url(#mb4)"/>
+  <line x1="470" y1="80" x2="505" y2="121" stroke="#C9A96E" stroke-width="1.5" marker-end="url(#ms4)"/>
+  <line x1="600" y1="125" x2="635" y2="84" stroke="#3767A8" stroke-width="1.5" marker-end="url(#mb4)"/>
+  <line x1="620" y1="80" x2="585" y2="121" stroke="#C9A96E" stroke-width="1.5" marker-end="url(#ms4)"/>
+  <line x1="530" y1="175" x2="530" y2="226" stroke="#3767A8" stroke-width="1.5" marker-end="url(#mb4)"/>
+  <line x1="560" y1="230" x2="560" y2="179" stroke="#C9A96E" stroke-width="1.5" marker-end="url(#ms4)"/>
+  <text x="520" y="205" text-anchor="end" font-size="11" class="mono" fill="#3767A8">Charge</text>
+  <text x="570" y="205" font-size="11" class="mono" fill="#8A6A3F">Declined</text>
+</svg>
+</figure>
+  <table>
+    <tr><th></th><th>Choreography</th><th>Orchestration</th></tr>
+    <tr><td>How it works</td><td>Each service publishes events and reacts to the others’ events; there is no central controller.</td><td>An orchestrator sends <em>commands</em> to each service, receives the replies and decides the next step or the compensations.</td></tr>
+    <tr><td>Benefits</td><td>No extra service to maintain; no single point of failure; good for simple flows with few services.</td><td>The whole flow is in one place; avoids cyclic dependencies; good for complex flows.</td></tr>
+    <tr><td>Drawbacks</td><td>Gets confusing as you add steps (the flow is spread out); risk of cycles between services; hard to integration-test.</td><td>One more piece with coordination logic; the orchestrator becomes a point of failure.</td></tr>
+  </table>
+  <p>Choreography is where the saga meets <strong>Event-Driven Architecture</strong> (EDA): the steps are chained by events on a message broker.</p>
+
+  <h3>4 · What the saga does <em>not</em> solve on its own</h3>
+  <ul>
+    <li><strong>Lack of isolation (the “I” in ACID).</strong> Between T2 and C2, another purchase sees only 8 headphones, which were never sold (a <em>dirty read</em>). Other anomalies: <em>lost updates</em> and <em>non-repeatable reads</em>. Countermeasures: a <em>semantic lock</em> (mark the reservation as <code>PENDING</code> and handle that state), commutative updates, rereading the value before updating, and the <em>pessimistic view</em> (moving risky updates to after the pivot).</li>
+    <li><strong>Saving and announcing at the same time.</strong> Inventory has to save the reservation <em>and</em> publish <code>StockReserved</code> atomically; if it crashes in between, the saga stalls. The usual fix is the <em>Transactional Outbox</em>: the event is written to a table in the same database, in the same transaction, and published afterwards.</li>
+    <li><strong>The client doesn’t get the answer right away.</strong> The saga is asynchronous: <code>POST /orders</code> returns the <code>PENDING</code> order, and the app polls <code>GET /orders/1042</code> or gets a notification when it becomes <code>APPROVED</code> or <code>CANCELED</code>.</li>
+    <li><strong>Compensations are your code.</strong> There is no automatic rollback: someone has to write, test and make each <code>C</code> idempotent.</li>
+  </ul>
+</section>
+
+<!-- TERMS -->
+<section>
+  <div class="sh" style="--c:var(--purple)"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V2H6.5A2.5 2.5 0 0 0 4 4.5z"/></svg></span>Terms</div>
+  <dl class="terms">
+    <dt>ACID transaction</dt><dd>A set of operations in one database that is atomic, consistent, isolated and durable: all or nothing. <span class="avoid">Avoid: an unqualified “transaction” when talking about several services.</span></dd>
+    <dt>Database per Service</dt><dd>Pattern in which each microservice exclusively owns its database; it is what creates the need for sagas.</dd>
+    <dt>Two-phase commit (2PC)</dt><dd>Distributed transaction protocol in which a coordinator only commits after every participant votes “ready”. <span class="avoid">Avoid: XA, as a generic synonym.</span></dd>
+    <dt>Saga</dt><dd>Coordinated sequence of local transactions in which failures are handled by compensating transactions. <span class="avoid">Avoid: “distributed transaction”.</span></dd>
+    <dt>Local transaction</dt><dd>ACID transaction that touches only one service’s database; each step of the saga is one.</dd>
+    <dt>Compensating transaction</dt><dd>A new transaction that applies the opposite effect of an already committed step. <span class="avoid">Avoid: “rollback”.</span></dd>
+    <dt>Compensable transaction</dt><dd>Saga step that can be cancelled by a compensation.</dd>
+    <dt>Pivot transaction</dt><dd>The saga’s point of no return: once it commits, the saga only moves forward.</dd>
+    <dt>Retryable transaction</dt><dd>Idempotent step after the pivot, repeated until it succeeds.</dd>
+    <dt>Idempotent</dt><dd>An operation that, run several times, leaves the same result as running it once.</dd>
+    <dt>Choreography</dt><dd>Coordinating the saga through events exchanged directly between services, with no central controller.</dd>
+    <dt>Orchestration</dt><dd>Coordinating the saga through a central orchestrator that sends commands and decides the next step.</dd>
+    <dt>Eventual consistency</dt><dd>The guarantee that data which diverges for a while converges to a correct state.</dd>
+    <dt>Semantic lock</dt><dd>An application-level marker (e.g. status <code>PENDING</code>) signalling that a record is in the middle of a saga.</dd>
+    <dt>Transactional Outbox</dt><dd>Pattern that writes the event to a table in the service’s own database, in the same transaction as the data, to publish it later without losing it.</dd>
+  </dl>
+</section>
+
+<!-- CHECK -->
+<section>
+  <div class="sh" style="--c:var(--teal)"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg></span>Check</div>
+
+  <div class="q">
+    <p>1. A travel agency books flight → hotel → car, each in its own service. The flight and the hotel confirm, the car rental declines. What does the saga do?</p>
+    <button class="opt">Asks the car rental database for a ROLLBACK, which undoes the flight and the hotel.</button>
+    <button class="opt" data-ok>Runs “cancel hotel” and then “cancel flight”.</button>
+    <button class="opt">Nothing: the flight and hotel stay booked until the customer cancels.</button>
+    <div class="why">The car rental’s ROLLBACK only reaches its own database. The saga runs the compensations of the steps already committed, from the last to the first: hotel, then flight.</div>
+  </div>
+
+  <div class="q">
+    <p>2. The order saga has to send an “Your order was approved!” email. Where should that step go?</p>
+    <button class="opt">At the very start, so the customer finds out quickly.</button>
+    <button class="opt">Before the charge, as a compensable step.</button>
+    <button class="opt" data-ok>After the pivot (the charge), as a retryable, idempotent step.</button>
+    <div class="why">A sent email has no real compensation. Put it after the point of no return, where the saga only moves forward; if sending fails, retry without duplicating the email.</div>
+  </div>
+
+  <div class="q">
+    <p>3. While the saga for order #1042 is between “reserve 2 headphones” and “charge”, another customer sees the product as sold out. The charge fails and the headphones come back. What problem is this, and which countermeasure helps?</p>
+    <button class="opt" data-ok>A dirty read caused by the lack of isolation; mark the reservation as PENDING (semantic lock) and handle that state.</button>
+    <button class="opt">A network failure; increase Inventory’s timeout.</button>
+    <button class="opt">A cyclic dependency; switch from choreography to orchestration.</button>
+    <div class="why">Without the “I” in ACID, others see intermediate data from a saga that may still be compensated. The semantic lock makes it explicit that the data is in flight.</div>
+  </div>
+
+  <div class="q">
+    <p>4. An onboarding flow involves 8 services, with branches (“if it’s a company, validate the tax ID; otherwise skip”). The team struggles to understand who reacts to what. Which coordination tends to help?</p>
+    <button class="opt">Choreography, to remove the single point of failure.</button>
+    <button class="opt" data-ok>Orchestration, to keep the flow and the compensations in one place.</button>
+    <button class="opt">Neither: use 2PC across the 8 databases.</button>
+    <div class="why">With many services and branches, choreography spreads the logic around and risks cycles. The orchestrator makes the flow readable, at the cost of one more piece to operate.</div>
+  </div>
+
+  <div class="q">
+    <p>5. Inventory saves the reservation to its database and, on the next line, publishes <code>StockReserved</code>. The process crashes between the two lines. What happens, and how do you prevent it?</p>
+    <button class="opt">Nothing; the broker resends the event automatically.</button>
+    <button class="opt" data-ok>The reservation exists but nobody is told and the saga stalls; use a Transactional Outbox.</button>
+    <button class="opt">The database undoes the reservation because the event wasn’t sent.</button>
+    <div class="why">Saving and publishing are not atomic across the database and the broker. With an outbox, the event goes into a table in the same transaction as the reservation and is published later, even after a crash.</div>
+  </div>
+</section>
+
+<!-- SOURCES -->
+<section>
+  <div class="sh" style="--c:var(--sandc)"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg></span>Sources</div>
+  <ul class="src">
+    <li><a href="https://www.youtube.com/watch?v=wfcEM5GNOaE">Renato Augusto — “O desafio que mais reprova programadores nas entrevistas de microsserviços!”</a> (video in Portuguese, ~30 min): compensable, pivot and retryable transactions; orchestration vs choreography; the link to EDA. <span class="next">watch next</span></li>
+    <li><a href="https://microservices.io/patterns/data/saga.html">Chris Richardson — Pattern: Saga (microservices.io)</a>: the problem, why not 2PC, the order example with a credit limit, lack of isolation and the Transactional Outbox.</li>
+    <li><a href="https://learn.microsoft.com/en-us/azure/architecture/patterns/saga">Microsoft Azure Architecture Center — Saga distributed transactions pattern</a>: kinds of transaction, pros and cons of choreography/orchestration, data anomalies and countermeasures.</li>
+    <li><a href="https://doi.org/10.1145/38713.38742">Hector Garcia-Molina &amp; Kenneth Salem — “Sagas”, ACM SIGMOD 1987</a>: the paper that named the concept.</li>
+  </ul>
+</section>
+
+</main>
+<script>
+document.querySelectorAll('.q').forEach(q=>{
+  q.querySelectorAll('.opt').forEach(b=>b.addEventListener('click',()=>{
+    q.querySelectorAll('.opt').forEach(o=>o.classList.remove('right','wrong'));
+    b.classList.add(b.hasAttribute('data-ok')?'right':'wrong');
+    if(!b.hasAttribute('data-ok')) q.querySelector('.opt[data-ok]').classList.add('right');
+    q.classList.add('done');
+  }));
+});
+</script>
+</body>
+</html>

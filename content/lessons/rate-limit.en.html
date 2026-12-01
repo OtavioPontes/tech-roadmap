@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rate limiting</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&family=Oxanium:wght@600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    color-scheme: light;
+    --bg:#FFFFFF; --subtle:#F5F7F9;
+    --ink:#1B2632; --body:#263444; --muted:#4A5D72; --faint:#677A8E;
+    --line:#E3E8ED; --line2:#CBD3DB;
+    --sand-bg:#FCFAF7; --sand-bd:#E6D5C1; --sand-tx:#5B4630;
+    --terms:#5A4BD1; --terms-bg:#ECEAFB;
+    --ok:#2F8A5B; --ok-bg:#E3F3EA; --bad:#B83A31; --bad-bg:#FBE6E3;
+    --focus:#3767A8;
+    --blue:#3767A8; --amber:#946108; --purple:#5A4BD1; --green:#2F8A5B; --teal:#0E7C86; --sandc:#8A6A3F;
+    --r:4px;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--body);font:16px/1.65 Onest,system-ui,-apple-system,"Segoe UI",sans-serif}
+  main{max-width:760px;margin:0 auto;padding:48px 16px 80px}
+  h1,h2{color:var(--ink);letter-spacing:-0.03em;text-wrap:balance;margin:0}
+  h1{font-weight:700;font-size:clamp(24px,3.4vw,30px);line-height:1.2}
+  h2{font-weight:600;font-size:20px;line-height:1.3;margin:6px 0 12px}
+  .promise{color:var(--muted);margin:10px 0 28px;font-size:17px}
+  section{margin-top:44px}
+  .sh{display:flex;align-items:center;gap:10px;font:600 12px/1 Oxanium,system-ui,sans-serif;text-transform:uppercase;letter-spacing:.08em;color:var(--c)}
+  .ic{width:26px;height:26px;border-radius:var(--r);display:grid;place-items:center;background:color-mix(in srgb,var(--c) 12%,white)}
+  .ic svg{width:16px;height:16px;stroke:var(--c);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  p{margin:0 0 14px}
+  code,.mono{font-family:"JetBrains Mono",ui-monospace,Consolas,monospace;font-size:.9em;font-variant-numeric:tabular-nums}
+  :not(pre)>code{background:var(--subtle);border:1px solid var(--line);border-radius:var(--r);padding:1px 5px;color:var(--ink)}
+  pre{background:#0F161E;color:#D9DFE5;border-radius:var(--r);padding:14px 16px;overflow-x:auto;font:13.5px/1.6 "JetBrains Mono",ui-monospace,Consolas,monospace;margin:0 0 16px}
+  pre .k{color:#8FB4E3} pre .s{color:#E2C58F} pre .e{color:#F0A39C}
+  figure{margin:16px 0 20px;border:1px solid var(--line);border-radius:var(--r);padding:12px;background:var(--bg)}
+  figure svg{display:block;width:100%;height:auto}
+  .key{background:var(--sand-bg);border:1px solid var(--sand-bd);border-radius:var(--r);padding:16px 18px;margin:20px 0}
+  .key b{display:block;color:var(--sand-tx);font-weight:600;margin-bottom:4px}
+  .key p{margin:0;color:var(--sand-tx)}
+  table{border-collapse:collapse;width:100%;margin:8px 0 18px;font-size:14.5px}
+  th,td{border:1px solid var(--line);padding:7px 10px;text-align:left;vertical-align:top}
+  th{background:var(--subtle);color:var(--ink);font-weight:500}
+  td.num{font-family:"JetBrains Mono",monospace;font-variant-numeric:tabular-nums}
+  .ok{color:var(--ok);font-weight:500} .bad{color:var(--bad);font-weight:500}
+  ul.fix{padding:0;list-style:none;margin:0 0 16px}
+  ul.fix li{border:1px solid var(--line);border-radius:var(--r);padding:10px 14px;margin-bottom:8px}
+  ul.fix li b{color:var(--ink);font-weight:500}
+  ul.fix .rm{display:block;color:var(--ok);font-size:14px;margin-top:2px}
+  /* simulator */
+  .sim{border:1px solid var(--line2);border-radius:var(--r);padding:16px;margin:16px 0 20px;background:var(--subtle)}
+  .sim-row{display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+  .bucket{display:grid;grid-template-columns:repeat(10,1fr);gap:4px;width:260px;padding:6px;border:1px solid var(--line2);border-radius:var(--r);background:var(--bg)}
+  .tok{height:18px;border-radius:2px;background:var(--line)}
+  .tok.on{background:var(--blue)}
+  .sim button{font:500 14px Onest,system-ui,sans-serif;border:1px solid var(--line2);background:var(--bg);color:var(--ink);border-radius:var(--r);padding:8px 12px;cursor:pointer}
+  .sim button:hover{border-color:var(--blue)}
+  .log{margin-top:12px;font:13px/1.55 "JetBrains Mono",monospace;max-height:150px;overflow-y:auto;background:var(--bg);border:1px solid var(--line);border-radius:var(--r);padding:8px 10px;min-height:44px}
+  :focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+  /* terms */
+  dl.terms{margin:0}
+  dl.terms div{border-top:1px solid var(--line);padding:10px 0}
+  dl.terms dt{color:var(--terms);font-weight:500}
+  dl.terms dd{margin:2px 0 0}
+  dl.terms .avoid{color:var(--faint);font-size:14px}
+  /* check */
+  .q{border:1px solid var(--line);border-radius:var(--r);padding:14px 16px;margin-bottom:14px}
+  .q p.qt{color:var(--ink);font-weight:500;margin-bottom:10px}
+  .opt{display:block;width:100%;text-align:left;font:15px/1.45 Onest,system-ui,sans-serif;color:var(--body);background:var(--bg);border:1px solid var(--line2);border-radius:var(--r);padding:9px 12px;margin-bottom:6px;cursor:pointer}
+  .opt:hover{border-color:var(--blue)}
+  .opt.right{background:var(--ok-bg);border-color:var(--ok);color:var(--ok)}
+  .opt.wrong{background:var(--bad-bg);border-color:var(--bad);color:var(--bad)}
+  .why{display:none;margin-top:8px;color:var(--muted);font-size:15px}
+  .q.done .why{display:block}
+  ol.src{padding-left:20px} ol.src li{margin-bottom:8px}
+  .next{display:inline-block;font-size:12px;font-weight:500;color:var(--sand-tx);background:var(--sand-bg);border:1px solid var(--sand-bd);border-radius:var(--r);padding:0 6px;margin-left:6px}
+  a{color:var(--blue)}
+  @media print{
+    .why{display:block!important}
+    .sim{display:none}
+    main{padding-top:0}
+  }
+</style>
+</head>
+<body>
+<main>
+
+<h1>Rate limiting</h1>
+<p class="promise">How to stop a single client from consuming the capacity of an API that every other client also uses.</p>
+
+<!-- MAP -->
+<figure aria-label="Map: clients go through the rate limiter before reaching the API">
+<svg viewBox="0 0 720 200" font-family="Onest, system-ui, sans-serif" font-size="14">
+  <defs>
+    <marker id="ab" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#3767A8"/></marker>
+  </defs>
+  <g fill="#F5F7F9" stroke="#CBD3DB">
+    <rect x="10" y="20" width="140" height="40" rx="4"/>
+    <rect x="10" y="80" width="140" height="40" rx="4"/>
+    <rect x="10" y="140" width="140" height="40" rx="4"/>
+  </g>
+  <g fill="#263444" text-anchor="middle">
+    <text x="80" y="45">Mobile app</text>
+    <text x="80" y="105">Website</text>
+    <text x="80" y="165">Partner script</text>
+  </g>
+  <g stroke="#3767A8" stroke-width="1.6" fill="none" marker-end="url(#ab)">
+    <path d="M150 40 C190 40 200 90 238 96"/>
+    <path d="M150 100 L238 100"/>
+    <path d="M150 160 C190 160 200 110 238 104"/>
+  </g>
+  <rect x="240" y="70" width="160" height="60" rx="4" fill="#FCFAF7" stroke="#C9A96E" stroke-width="2"/>
+  <text x="320" y="97" text-anchor="middle" fill="#5B4630" font-weight="600">Rate limiter</text>
+  <text x="320" y="116" text-anchor="middle" fill="#5B4630" font-size="12">quota per client</text>
+  <path d="M400 100 L468 100" stroke="#3767A8" stroke-width="1.6" marker-end="url(#ab)"/>
+  <rect x="470" y="75" width="110" height="50" rx="4" fill="#F5F7F9" stroke="#CBD3DB"/>
+  <text x="525" y="105" text-anchor="middle" fill="#263444">API</text>
+  <path d="M580 100 L628 100" stroke="#3767A8" stroke-width="1.6" marker-end="url(#ab)"/>
+  <rect x="630" y="75" width="80" height="50" rx="4" fill="#F5F7F9" stroke="#CBD3DB"/>
+  <text x="670" y="105" text-anchor="middle" fill="#263444">Database</text>
+</svg>
+</figure>
+
+<!-- 1 -->
+<section>
+  <div class="sh" style="--c:var(--blue)"><span class="ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>Scenario</div>
+  <h2>A weather forecast API with three clients</h2>
+  <p><b>WeatherAPI</b> answers <code>GET /forecast?city=…</code>. Its servers handle about <span class="mono">200</span> requests per second. The numbers in this example were made up for the lesson.</p>
+  <table>
+    <tr><th>Client</th><th>API key</th><th>Normal traffic</th></tr>
+    <tr><td>Mobile app</td><td class="num">key_app</td><td class="num">40 req/s</td></tr>
+    <tr><td>Website</td><td class="num">key_site</td><td class="num">30 req/s</td></tr>
+    <tr><td>Rex Store’s script</td><td class="num">key_rex</td><td class="num">2 req/s</td></tr>
+  </table>
+  <p>That adds up to <span class="mono">72 req/s</span>. The API answers in milliseconds and every client is happy.</p>
+</section>
+
+<!-- 2 -->
+<section>
+  <div class="sh" style="--c:var(--bad)"><span class="ic"><svg viewBox="0 0 24 24"><path d="M12 3 2 21h20L12 3z"/><path d="M12 10v4M12 17.5v.01"/></svg></span>What breaks</div>
+  <h2>A bug at Rex Store leaves everyone without a forecast</h2>
+  <p>Rex Store ships a new version of its script. Because of a bug, every error response makes the script retry immediately. It falls into a loop and starts sending <span class="mono">500 req/s</span>.</p>
+<figure aria-label="No limit: 572 req/s arrive at an API that handles 200">
+<svg viewBox="0 0 720 170" font-family="Onest, system-ui, sans-serif" font-size="14">
+  <defs>
+    <marker id="ab2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#3767A8"/></marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#B83A31"/></marker>
+  </defs>
+  <rect x="10" y="15" width="150" height="36" rx="4" fill="#F5F7F9" stroke="#CBD3DB"/><text x="85" y="38" text-anchor="middle" fill="#263444">App · 40 req/s</text>
+  <rect x="10" y="65" width="150" height="36" rx="4" fill="#F5F7F9" stroke="#CBD3DB"/><text x="85" y="88" text-anchor="middle" fill="#263444">Website · 30 req/s</text>
+  <rect x="10" y="115" width="150" height="40" rx="4" fill="#FBE6E3" stroke="#B83A31"/><text x="85" y="140" text-anchor="middle" fill="#B83A31" font-weight="500">Rex · 500 req/s</text>
+  <path d="M160 33 C230 33 240 70 318 78" stroke="#3767A8" stroke-width="1.6" fill="none" marker-end="url(#ab2)"/>
+  <path d="M160 83 L318 84" stroke="#3767A8" stroke-width="1.6" fill="none" marker-end="url(#ab2)"/>
+  <path d="M160 135 C230 135 240 100 318 92" stroke="#B83A31" stroke-width="5" fill="none" marker-end="url(#ar2)"/>
+  <rect x="320" y="50" width="170" height="70" rx="4" fill="#FBE6E3" stroke="#B83A31"/>
+  <text x="405" y="78" text-anchor="middle" fill="#B83A31" font-weight="600">API · queue full</text>
+  <text x="405" y="100" text-anchor="middle" fill="#B83A31" class="mono" font-size="13">572 in / 200 out</text>
+  <path d="M490 85 L568 85" stroke="#C9A96E" stroke-width="1.6" fill="none" stroke-dasharray="4 4"/>
+  <rect x="570" y="60" width="140" height="50" rx="4" fill="#F5F7F9" stroke="#CBD3DB"/>
+  <text x="640" y="82" text-anchor="middle" fill="#263444" font-size="13">App and Website:</text>
+  <text x="640" y="100" text-anchor="middle" fill="#B83A31" font-size="13">timeout</text>
+</svg>
+</figure>
+  <p>Now <span class="mono">572 req/s</span> arrive and only <span class="mono">200</span> get served. Every second, 372 more pile up in a queue that keeps growing. The app’s and website’s requests wait behind Rex’s, hit their timeout and fail. The timeouts make Rex’s script retry even more, and things get worse on their own.</p>
+</section>
+
+<!-- 3 -->
+<section>
+  <div class="sh" style="--c:var(--amber)"><span class="ic"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg></span>Why it breaks</div>
+  <h2>The capacity belongs to everyone, but nobody has a quota</h2>
+  <p>The server serves requests in order of arrival, without knowing who sent each one. To it, Rex’s 500 count the same as the app’s 40. Two things are missing:</p>
+  <ul class="fix">
+    <li><b>Identifying the client.</b> The API does not tell <code>key_rex</code> traffic apart from <code>key_app</code> traffic.</li>
+    <li><b>A quota per client.</b> There is no rule like “each key may make at most X requests per second”. That is why a single client can take the whole capacity.</li>
+  </ul>
+  <p>Stripe’s post about its rate limiters describes the same case: one user’s traffic spike must not take the API down for everyone else.</p>
+</section>
+
+<!-- 4 -->
+<section>
+  <div class="sh" style="--c:var(--purple)"><span class="ic"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h10M4 17h6"/></svg></span>The name</div>
+  <h2>Rate limiting</h2>
+  <p><b>Rate limiting</b> is controlling how many requests each client may make in a time interval and rejecting the ones above that. HTTP has a status just for this rejection: <code>429 Too Many Requests</code>, defined in RFC 6585. It means the user has sent too many requests in a given amount of time. The response may include a <code>Retry-After</code> saying how long to wait.</p>
+  <div class="key">
+    <b>Key idea</b>
+    <p>Every API key gets its own quota. Whoever goes over it gets a fast, cheap 429, and the remaining capacity stays available to everyone else.</p>
+  </div>
+</section>
+
+<!-- 5 -->
+<section>
+  <div class="sh" style="--c:var(--green)"><span class="ic"><svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg></span>How to fix it</div>
+  <h2>One token bucket per API key</h2>
+  <p>The algorithm Stripe uses is the <b>token bucket</b>. Each key has a bucket with a <b>capacity of b</b> tokens. The bucket gains tokens at a <b>rate r</b> and, when it is full, new tokens are thrown away. Each request spends 1 token. If the bucket is empty, the request gets a 429.</p>
+  <p>At WeatherAPI, each key gets <span class="mono">b = 10</span> and <span class="mono">r = 5 tokens/s</span>.</p>
+<figure aria-label="key_rex token bucket: capacity 10, refill 5 per second">
+<svg viewBox="0 0 720 190" font-family="Onest, system-ui, sans-serif" font-size="14">
+  <defs>
+    <marker id="ab3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#3767A8"/></marker>
+    <marker id="as3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#C9A96E"/></marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#B83A31"/></marker>
+  </defs>
+  <rect x="10" y="70" width="140" height="44" rx="4" fill="#FBE6E3" stroke="#B83A31"/><text x="80" y="97" text-anchor="middle" fill="#B83A31" font-weight="500">Rex · 500 req/s</text>
+  <path d="M150 92 L238 92" stroke="#B83A31" stroke-width="5" fill="none" marker-end="url(#ar3)"/>
+  <rect x="240" y="20" width="200" height="150" rx="4" fill="#FCFAF7" stroke="#C9A96E" stroke-width="2"/>
+  <text x="340" y="44" text-anchor="middle" fill="#5B4630" font-weight="600">key_rex bucket</text>
+  <text x="340" y="64" text-anchor="middle" fill="#5B4630" font-size="12">+5 tokens/s · max 10</text>
+  <g fill="#3767A8">
+    <rect x="262" y="82" width="28" height="16" rx="2"/><rect x="296" y="82" width="28" height="16" rx="2"/><rect x="330" y="82" width="28" height="16" rx="2"/>
+  </g>
+  <g fill="#E3E8ED">
+    <rect x="364" y="82" width="28" height="16" rx="2"/><rect x="398" y="82" width="28" height="16" rx="2" opacity="0"/>
+    <rect x="262" y="104" width="28" height="16" rx="2"/><rect x="296" y="104" width="28" height="16" rx="2"/><rect x="330" y="104" width="28" height="16" rx="2"/><rect x="364" y="104" width="28" height="16" rx="2"/>
+    <rect x="262" y="126" width="28" height="16" rx="2"/><rect x="296" y="126" width="28" height="16" rx="2"/>
+  </g>
+  <text x="340" y="160" text-anchor="middle" fill="#5B4630" font-size="12">3 of 10 tokens</text>
+  <path d="M440 70 L548 50" stroke="#3767A8" stroke-width="1.6" fill="none" marker-end="url(#ab3)"/>
+  <rect x="550" y="25" width="160" height="44" rx="4" fill="#F5F7F9" stroke="#CBD3DB"/><text x="630" y="52" text-anchor="middle" fill="#263444">API · 5 req/s from Rex</text>
+  <path d="M440 125 L548 140" stroke="#B83A31" stroke-width="1.6" fill="none" marker-end="url(#ar3)"/>
+  <rect x="550" y="118" width="160" height="44" rx="4" fill="#FBE6E3" stroke="#B83A31"/><text x="630" y="145" text-anchor="middle" fill="#B83A31">429 · 495 req/s</text>
+</svg>
+</figure>
+  <p>Here is what happens to Rex during the loop, second by second:</p>
+  <table>
+    <tr><th>Time</th><th>Tokens before</th><th>Rex’s requests</th><th>Result</th></tr>
+    <tr><td class="num">t = 0 s</td><td class="num">10</td><td class="num">500</td><td><span class="ok">10 go through</span> (burst), <span class="bad">490 get a 429</span></td></tr>
+    <tr><td class="num">t = 1 s</td><td class="num">5</td><td class="num">500</td><td><span class="ok">5 go through</span>, <span class="bad">495 get a 429</span></td></tr>
+    <tr><td class="num">t = 2 s…</td><td class="num">5</td><td class="num">500</td><td><span class="ok">5 go through</span> per second while the loop lasts</td></tr>
+  </table>
+  <p>The API now receives <span class="mono">40 + 30 + 5 = 75 req/s</span>, well below the 200 it can handle. The app and the website don’t even notice the problem. The 495 rejections per second are cheap: the limiter checks a counter and answers, without ever reaching the database.</p>
+
+  <p>Try the <code>key_rex</code> bucket below. The refill really runs, at 5 tokens per second.</p>
+  <div class="sim" id="sim">
+    <div class="sim-row">
+      <div class="bucket" id="bucket" aria-label="tokens in the bucket"></div>
+      <span class="mono" id="count">10 / 10</span>
+    </div>
+    <div class="sim-row" style="margin-top:12px">
+      <button type="button" id="one">Send 1 request</button>
+      <button type="button" id="burst">Send a burst of 15</button>
+    </div>
+    <div class="log" id="log" aria-live="polite"></div>
+  </div>
+
+  <p>Each part of the fix removes one piece of the problem:</p>
+  <ul class="fix">
+    <li><b>One bucket per API key</b><span class="rm">Fixes: the server didn’t tell clients apart. Rex’s excess only spends Rex’s tokens.</span></li>
+    <li><b>Rate r = 5/s</b><span class="rm">Fixes: one client could take the whole capacity. The sustained maximum per key is now 5 req/s.</span></li>
+    <li><b>Capacity b = 10</b><span class="rm">Fixes: a limit that is too rigid would reject legitimate spikes. A client that has been idle can send up to 10 at once.</span></li>
+    <li><b>429 response with Retry-After</b><span class="rm">Fixes: the client retrying blindly. The response says how long to wait, and a well-built client waits.</span></li>
+    <li><b>Counters in shared storage (Stripe uses Redis)</b><span class="rm">Fixes: with several servers, a counter on each one would give every server its own quota.</span></li>
+  </ul>
+
+  <p>The response Rex gets when the bucket is empty:</p>
+<pre><span class="k">HTTP/1.1 429 Too Many Requests</span>
+Retry-After: 1
+RateLimit-Policy: "per-key";q=10;w=2
+RateLimit: "per-key";a=0;w=1
+Content-Type: application/json
+
+{ <span class="s">"error"</span>: <span class="s">"Limit of 5 req/s per key exceeded. Try again in 1 s."</span> }</pre>
+  <p><code>Retry-After</code> and the 429 status come from RFC 6585. The <code>RateLimit-Policy</code> field (quota <code>q</code> over a window of <code>w</code> seconds) and the <code>RateLimit</code> field (available quota <code>a</code>) come from an IETF proposal, <i>draft-ietf-httpapi-ratelimit-headers-12</i>, which is not an RFC yet. Since that format describes quotas per window, the values above approximate the bucket. Per the RFC, a 429 response must not be stored by a cache.</p>
+  <p>Practical advice from Stripe’s post: <b>fail open</b>, meaning that if Redis goes down, let requests through instead of rejecting all of them. Before turning a limit on, <b>run it in observation mode</b> (a dark launch) to see who it would block. Write <b>clear error messages</b> that tell the client what to do.</p>
+</section>
+
+<!-- TERMS -->
+<section>
+  <div class="sh" style="--c:var(--purple)"><span class="ic"><svg viewBox="0 0 24 24"><path d="M4 19V5a2 2 0 0 1 2-2h12v16H6a2 2 0 0 0-2 2z"/></svg></span>Terms</div>
+  <dl class="terms">
+    <div><dt>Rate limiting</dt><dd>Limiting how many requests each client makes in a time interval and rejecting the excess. <span class="avoid">Avoid: “blocking”, “firewall”.</span></dd></div>
+    <div><dt>Quota</dt><dd>The number of requests a client may make in a time window. <span class="avoid">Avoid: “global limit”.</span></dd></div>
+    <div><dt>Partition key</dt><dd>What identifies whose quota it is: the API key, the user or the IP. <span class="avoid">Avoid: “ID”, which is vague.</span></dd></div>
+    <div><dt>Token bucket</dt><dd>Algorithm in which a bucket of capacity b gains tokens at a rate r and each request spends one token. <span class="avoid">Avoid: “simple counter”.</span></dd></div>
+    <div><dt>Burst</dt><dd>Several requests in quick succession. In a token bucket, the largest possible burst is the capacity b.</dd></div>
+    <div><dt>429 Too Many Requests</dt><dd>HTTP status for “you went over the request limit”, defined in RFC 6585. <span class="avoid">Avoid: using 503, which means “I am overloaded”.</span></dd></div>
+    <div><dt>Retry-After</dt><dd>HTTP header with how many seconds the client should wait before trying again.</dd></div>
+    <div><dt>Fail open</dt><dd>If the limiter itself breaks, letting requests through instead of rejecting all of them.</dd></div>
+    <div><dt>Load shedding</dt><dd>Dropping low-priority traffic when the whole system is overloaded, whatever the client. <span class="avoid">Avoid: mixing it up with rate limiting, which is per client.</span></dd></div>
+  </dl>
+</section>
+
+<!-- CHECK -->
+<section>
+  <div class="sh" style="--c:var(--teal)"><span class="ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6M12 16.5v.01"/></svg></span>Check</div>
+
+  <div class="q">
+    <p class="qt">1. A key’s bucket has b = 20 and r = 2/s, and the client has been idle for 1 minute. It sends 30 requests at once. How many go through?</p>
+    <button class="opt" data-ok="0">30, because in 1 minute it would build up 120 tokens</button>
+    <button class="opt" data-ok="1">20</button>
+    <button class="opt" data-ok="0">2</button>
+    <p class="why">Tokens that arrive while the bucket is full are thrown away, so it stops at 20. The other 10 get a 429, or go through later as the bucket refills at 2 per second.</p>
+  </div>
+
+  <div class="q">
+    <p class="qt">2. WeatherAPI runs on 4 servers behind a load balancer, and each one keeps the buckets in its own memory. What is Rex’s real limit?</p>
+    <button class="opt" data-ok="0">5 req/s, as configured</button>
+    <button class="opt" data-ok="1">Up to 20 req/s, because each server grants its own quota</button>
+    <button class="opt" data-ok="0">Zero, because the servers fight each other</button>
+    <p class="why">Each server lets 5 per second through without knowing about the others. That is why the state lives in shared storage, such as Redis.</p>
+  </div>
+
+  <div class="q">
+    <p class="qt">3. An app gets a 429 with <code>Retry-After: 30</code>. What should it do?</p>
+    <button class="opt" data-ok="0">Retry right away, because it may have been bad luck</button>
+    <button class="opt" data-ok="1">Wait 30 s before the next attempt and tell the user, if that makes sense</button>
+    <button class="opt" data-ok="0">Cache the 429 response for 30 s</button>
+    <p class="why">Retrying right away is Rex’s loop. And RFC 6585 forbids caches from storing 429 responses.</p>
+  </div>
+
+  <div class="q">
+    <p class="qt">4. The Redis that holds the buckets went down. Following Stripe’s advice, what should the limiter do?</p>
+    <button class="opt" data-ok="0">Answer 429 to everyone until Redis comes back</button>
+    <button class="opt" data-ok="1">Let requests through with no limit, failing open, and fire an alert</button>
+    <p class="why">A problem in the limiter must not turn into an API outage. For a while, it is better to have no protection than no service.</p>
+  </div>
+</section>
+
+<!-- SOURCES -->
+<section>
+  <div class="sh" style="--c:var(--sandc)"><span class="ic"><svg viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1"/><path d="M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"/></svg></span>Sources</div>
+  <ol class="src">
+    <li><a href="https://stripe.com/blog/rate-limiters">Scaling your API with rate limiters</a>, Paul Tarjan, Stripe (2017). The four kinds of limiter, the token bucket in Redis and the operational advice.<span class="next">Read next</span></li>
+    <li><a href="https://www.rfc-editor.org/rfc/rfc6585#section-4">RFC 6585, section 4: 429 Too Many Requests</a>. The definition of the status, Retry-After and the caching ban.</li>
+    <li><a href="https://datatracker.ietf.org/doc/draft-ietf-httpapi-ratelimit-headers/">draft-ietf-httpapi-ratelimit-headers-12</a>, IETF HTTPAPI (November 2026). The RateLimit and RateLimit-Policy fields. Still a draft.</li>
+    <li><a href="https://en.wikipedia.org/wiki/Token_bucket">Token bucket</a>, Wikipedia. Capacity, refill rate and maximum burst size.</li>
+  </ol>
+</section>
+
+</main>
+<script>
+  // Check
+  document.querySelectorAll('.q').forEach(q => {
+    q.querySelectorAll('.opt').forEach(b => b.addEventListener('click', () => {
+      q.querySelectorAll('.opt').forEach(o => o.classList.remove('right','wrong'));
+      b.classList.add(b.dataset.ok === '1' ? 'right' : 'wrong');
+      q.querySelector('.opt[data-ok="1"]').classList.add('right');
+      q.classList.add('done');
+    }));
+  });
+  // Token bucket simulator: b = 10, r = 5/s
+  const B = 10, R = 5;
+  let tokens = B, last = performance.now(), n = 0;
+  const bucket = document.getElementById('bucket'), count = document.getElementById('count'), log = document.getElementById('log');
+  for (let i = 0; i < B; i++) { const d = document.createElement('div'); d.className = 'tok'; bucket.appendChild(d); }
+  function refill(){ const now = performance.now(); tokens = Math.min(B, tokens + (now - last) / 1000 * R); last = now; }
+  function draw(){ refill(); const t = Math.floor(tokens); bucket.querySelectorAll('.tok').forEach((d,i) => d.classList.toggle('on', i < t)); count.textContent = t + ' / ' + B; }
+  function send(){
+    refill(); n++;
+    const line = document.createElement('div');
+    if (tokens >= 1) { tokens -= 1; line.innerHTML = '#' + n + ' <span class="ok">200 OK</span> · left ' + Math.floor(tokens); }
+    else { const wait = Math.ceil((1 - tokens) / R * 10) / 10; line.innerHTML = '#' + n + ' <span class="bad">429</span> · Retry-After ≈ ' + wait + ' s'; }
+    log.prepend(line); draw();
+  }
+  document.getElementById('one').onclick = send;
+  document.getElementById('burst').onclick = () => { for (let i = 0; i < 15; i++) send(); };
+  setInterval(draw, 100); draw();
+</script>
+</body>
+</html>

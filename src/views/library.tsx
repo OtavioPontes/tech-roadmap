@@ -139,7 +139,7 @@ export function LessonsView({ lang }: { lang: Locale }) {
   return (
     <>
       <PageHeader eyebrow={d.eyebrow} title={d.lessonsTitle}>
-        {d.lessonsIntro} {d.lessonsNote}
+        {d.lessonsIntro}
       </PageHeader>
       <div className="mx-auto max-w-6xl px-4 pb-16 sm:px-6">
         <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -153,7 +153,6 @@ export function LessonsView({ lang }: { lang: Locale }) {
                       {topic.title}
                     </Link>
                   ) : null}
-                  <LangTag lang={l.lang} />
                   <time dateTime={l.date} className="ml-auto font-mono">
                     {l.date}
                   </time>

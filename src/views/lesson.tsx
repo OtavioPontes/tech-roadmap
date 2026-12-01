@@ -24,7 +24,8 @@ export function lessonMetadata(lang: Locale, slug: string): Metadata {
 
 export function LessonView({ lang, slug }: { lang: Locale; slug: string }) {
   const lesson = lessons.find((l) => l.slug === slug);
-  const content = lessonContent[slug];
+  const translated = lessonContent[slug]?.[lang];
+  const content = translated ?? lessonContent[slug]?.pt;
   if (!lesson || !content) notFound();
   const d = getDictionary(lang).library;
   const topic = lesson.topic ? findTopic(lang, lesson.topic)?.topic : undefined;
@@ -43,10 +44,10 @@ export function LessonView({ lang, slug }: { lang: Locale; slug: string }) {
             </Link>
           </>
         )}
-        {lesson.lang !== lang && <span className="w-full text-subtle">{d.lessonsNote}</span>}
+        {!translated && <span className="w-full text-subtle">{d.lessonsNote}</span>}
       </nav>
       <style dangerouslySetInnerHTML={{ __html: content.css }} />
-      <div className="lesson" lang={htmlLang[lesson.lang]} dangerouslySetInnerHTML={{ __html: content.html }} />
+      <div className="lesson" lang={htmlLang[translated ? lang : "pt"]} dangerouslySetInnerHTML={{ __html: content.html }} />
       <LessonScripts scripts={content.scripts} />
     </article>
   );

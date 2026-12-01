@@ -16,14 +16,12 @@ export type Video = {
 };
 
 export type Lesson = {
-  /** Nome do arquivo em content/licoes/<slug>.html e URL /licoes/<slug>. */
+  /** Arquivos content/lessons/<slug>.<pt|en>.html e URL /lessons/<slug>. */
   slug: string;
   title: { pt: string; en: string };
   summary: { pt: string; en: string };
   /** Slug do tópico do roadmap em que a lição aparece. */
   topic?: string;
-  /** Idioma em que a lição foi escrita. */
-  lang: "pt" | "en";
   /** AAAA-MM-DD */
   date: string;
 };
