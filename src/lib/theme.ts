@@ -22,13 +22,14 @@ export const phaseTheme: Record<
     line: "bg-blue/35",
     bar: "bg-blue",
   },
+  // Rosa fica reservado para "agora" e ações; a Etapa 3 usa o âmbar de fato.
   amber: {
-    text: "text-pink",
-    solid: "bg-pink text-background",
-    soft: "bg-pink/8",
-    border: "border-pink/35",
-    line: "bg-pink/35",
-    bar: "bg-pink",
+    text: "text-amber",
+    solid: "bg-amber text-background",
+    soft: "bg-amber/8",
+    border: "border-amber/35",
+    line: "bg-amber/35",
+    bar: "bg-amber",
   },
   green: {
     text: "text-green",

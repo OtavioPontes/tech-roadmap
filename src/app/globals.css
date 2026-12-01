@@ -8,7 +8,7 @@
   --surface: #1d1f2b;
   --foreground: #fafafa;
   --muted: #a4a9c0;
-  --subtle: #6d7291;
+  --subtle: #8a8fac; /* 5.6:1 no fundo, 5.1:1 na superfície (AA para texto pequeno) */
   --border: #2b2e40;
 
   /* Cores do portfólio */
@@ -17,6 +17,7 @@
   --purple: #6100ff;
   --purple-soft: #a47bff;
   --green: #6ee7a8;
+  --amber: #f5b84a;
 
   color-scheme: dark;
 }
@@ -33,6 +34,7 @@
   --color-purple: var(--purple);
   --color-purple-soft: var(--purple-soft);
   --color-green: var(--green);
+  --color-amber: var(--amber);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-fira-code);
 
@@ -41,6 +43,14 @@
 
 html {
   scroll-behavior: smooth;
+  /* Altura do header fixo: no celular a nav ocupa uma segunda linha. */
+  scroll-padding-top: 7rem;
+}
+
+@media (min-width: 40rem) {
+  html {
+    scroll-padding-top: 5rem;
+  }
 }
 
 body {
@@ -48,17 +58,27 @@ body {
   color: var(--foreground);
 }
 
+@layer base {
+  :where(p, li, dd, figcaption) {
+    text-wrap: pretty;
+  }
+  :where(h1, h2, h3) {
+    text-wrap: balance;
+  }
+  /* Anel de foco padrão (teclado) para tudo que não define o seu. */
+  :focus-visible {
+    outline: 2px solid var(--blue);
+    outline-offset: 2px;
+  }
+}
+
 ::selection {
   background: color-mix(in oklab, var(--purple) 45%, transparent);
 }
 
-/* Brilho roxo usado nos títulos do portfólio */
+/* Brilho roxo do portfólio: reservado ao nome no hero, para continuar sendo um momento só. */
 .glow {
   text-shadow: 1px 4px 20px var(--purple);
-}
-
-.glow-blue {
-  text-shadow: 1px 4px 20px var(--blue);
 }
 
 /* Malha sutil atrás do hero */

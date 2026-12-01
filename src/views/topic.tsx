@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { DiagramView } from "@/components/diagrams";
 import { DoneToggle } from "@/components/progress";
-import { BookCard, Chip, FigureBlock, LinkRow, SectionTitle } from "@/components/ui";
+import { BookCard, FigureBlock, LinkRow, SectionTitle } from "@/components/ui";
 import { YouTube } from "@/components/youtube";
 import { lessonsForTopic } from "@/data/lessons";
 import { studyingNow } from "@/data/profile";
@@ -80,32 +80,23 @@ export function TopicView({ lang, slug }: { lang: Locale; slug: string }) {
             <SectionTitle>{d.whatToStudy}</SectionTitle>
             <div className="space-y-6">
               {topic.choose && (
-                <div className={`rounded-xl border p-4 ${t.border} ${t.soft}`}>
-                  <p className="mb-3 text-sm font-medium">{topic.choose.label}:</p>
-                  <div className="flex flex-wrap gap-2">
-                    {topic.choose.options.map((o) => (
-                      <Chip key={o}>{o}</Chip>
-                    ))}
-                  </div>
-                </div>
+                <p className={`rounded-xl border px-4 py-3 text-pretty ${t.border} ${t.soft}`}>
+                  <span className="font-medium">{topic.choose.label}:</span>{" "}
+                  <span className="text-muted">{new Intl.ListFormat(lang === "pt" ? "pt-BR" : "en", { type: "disjunction" }).format(topic.choose.options)}</span>
+                </p>
               )}
               {topic.groups?.map((group, gi) => (
                 <div key={gi}>
                   {group.title && <h3 className="mb-2 text-sm font-semibold text-muted">{group.title}</h3>}
-                  <ul className="grid gap-2 sm:grid-cols-2">
+                  <ul className="grid gap-x-8 sm:grid-cols-2">
                     {group.subtopics.map((s) => (
-                      <li
-                        key={s.title}
-                        className={`rounded-lg border px-3.5 py-2.5 ${
-                          s.optional ? "border-dashed border-border text-muted" : "border-border bg-surface"
-                        }`}
-                      >
-                        <span className="flex items-center gap-2">
-                          <span aria-hidden className={`size-1.5 shrink-0 rounded-full ${s.optional ? "bg-subtle" : t.bar}`} />
+                      <li key={s.title} className={`border-b border-border/70 py-2.5 ${s.optional ? "text-muted" : ""}`}>
+                        <span className="flex items-baseline gap-2.5">
+                          <span aria-hidden className={`size-1.5 shrink-0 translate-y-[-0.15em] rounded-full ${s.optional ? "bg-subtle" : t.bar}`} />
                           <span className="font-medium">{s.title}</span>
-                          {s.optional && <span className="ml-auto text-xs text-subtle">{d.optional}</span>}
+                          {s.optional && <span className="ml-auto shrink-0 font-mono text-xs text-muted">{d.optional}</span>}
                         </span>
-                        {s.items && <span className="mt-1 block pl-3.5 text-sm text-muted">{s.items.join(" · ")}</span>}
+                        {s.items && <span className="mt-1 block pl-4 text-sm text-pretty text-muted">{s.items.join(" · ")}</span>}
                       </li>
                     ))}
                   </ul>

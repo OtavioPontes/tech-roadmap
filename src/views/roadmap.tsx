@@ -3,6 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { DoneDot, PhaseProgress } from "@/components/progress";
 import { images } from "@/data/images";
+import { lessonsForTopic } from "@/data/lessons";
 import { certifications } from "@/data/library";
 import { studyingNow } from "@/data/profile";
 import type { Phase, Topic } from "@/data/types";
@@ -33,7 +34,7 @@ export function RoadmapView({ lang }: { lang: Locale }) {
     <>
       <section className="mx-auto max-w-6xl px-4 pt-14 pb-10 sm:px-6 sm:pt-20">
         <p className="mb-3 font-mono text-sm text-blue">&lt;Roadmap /&gt;</p>
-        <h1 className="glow max-w-3xl font-mono text-3xl font-medium tracking-tight text-balance sm:text-5xl">{d.title}</h1>
+        <h1 className="max-w-3xl font-mono text-3xl font-medium tracking-tight text-balance sm:text-5xl">{d.title}</h1>
         <p className="mt-4 max-w-2xl text-lg text-pretty text-muted">
           {d.intro1} <span className="font-medium text-pink">{d.studyingBadge}</span> {d.intro1b}
         </p>
@@ -79,7 +80,7 @@ export function RoadmapView({ lang }: { lang: Locale }) {
         <Milestone emoji="🏁" title={d.startTitle} text={d.startText} />
 
         {phases.map((phase, i) => (
-          <PhaseSection key={phase.slug} lang={lang} phase={phase} isLast={i === phases.length - 1} />
+          <PhaseSection key={phase.slug} lang={lang} phase={phase} next={phases[i + 1]} />
         ))}
 
         <Finish lang={lang} />
@@ -111,11 +112,11 @@ function Milestone({ emoji, title, text }: { emoji: string; title: string; text:
   );
 }
 
-function PhaseSection({ lang, phase, isLast }: { lang: Locale; phase: Phase; isLast: boolean }) {
+function PhaseSection({ lang, phase, next }: { lang: Locale; phase: Phase; next?: Phase }) {
   const d = getDictionary(lang).roadmap;
   const t = phaseTheme[phase.color];
   return (
-    <section id={phase.slug} className="scroll-mt-20 pt-12">
+    <section id={phase.slug} className="pt-12">
       <div className={`rounded-2xl border p-5 sm:p-6 ${t.border} ${t.soft}`}>
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="max-w-2xl">
@@ -152,6 +153,9 @@ function PhaseSection({ lang, phase, isLast }: { lang: Locale; phase: Phase; isL
                       {countResources(topic)} {d.contents}
                     </span>}
                   {!!(topic.figures?.length || topic.diagrams?.length) && <span>{d.withVisuals}</span>}
+                  {lessonsForTopic(topic.slug).length > 0 && (
+                    <span className="font-medium text-purple-soft">{d.lessonBadge(lessonsForTopic(topic.slug).length)}</span>
+                  )}
                 </span>
               </span>
             </Link>
@@ -159,10 +163,13 @@ function PhaseSection({ lang, phase, isLast }: { lang: Locale; phase: Phase; isL
         ))}
       </ol>
 
-      {!isLast && (
-        <p className="mt-6 ml-4 flex items-center gap-2 text-sm text-muted sm:ml-6">
-          <span aria-hidden>↓</span> {d.next}
-        </p>
+      {next && (
+        <a
+          href={`#${next.slug}`}
+          className="mt-6 ml-1 inline-flex min-h-11 items-center gap-2 rounded-md px-3 text-sm text-muted transition-colors hover:text-foreground hover:underline hover:underline-offset-4 focus-visible:outline-2 focus-visible:outline-blue sm:ml-3"
+        >
+          <span aria-hidden>↓</span> {d.next(next.number, next.title)}
+        </a>
       )}
     </section>
   );

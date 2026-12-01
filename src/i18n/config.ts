@@ -19,6 +19,10 @@ export const routes = {
 
 export type RouteKey = keyof typeof routes;
 
+/** Páginas que formam a Biblioteca (um item só na navegação principal, com sub-navegação própria). */
+export const libraryKeys = ["courses", "articles", "videos", "books", "references"] as const satisfies readonly RouteKey[];
+export type LibraryKey = (typeof libraryKeys)[number];
+
 const topicBase: Record<Locale, string> = { pt: "/topicos", en: "/en/topics" };
 
 export const href = (lang: Locale, key: RouteKey) => routes[key][lang];

@@ -47,10 +47,10 @@ export function Shell({ lang, children }: { lang: Locale; children: React.ReactN
     <html lang={htmlLang[lang]} className={`dark ${geistSans.variable} ${firaCode.variable} h-full antialiased`}>
       <body className="flex min-h-full flex-col font-sans">
         <header className="sticky top-0 z-30 border-b border-border bg-background/85 backdrop-blur">
-          <div className="mx-auto flex max-w-6xl items-center gap-4 px-4 sm:px-6">
+          <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-4 px-4 sm:flex-nowrap sm:px-6">
             <Link href={href(lang, "home")} className="group flex shrink-0 items-center gap-2.5 py-2.5 font-mono text-sm">
               <Image src={avatar} alt="" width={32} height={32} className="size-8 [image-rendering:pixelated]" priority />
-              <span className="hidden lg:inline">
+              <span className="sm:hidden md:inline">
                 otavio<span className="text-pink">.</span>pontes
               </span>
             </Link>
@@ -63,7 +63,7 @@ export function Shell({ lang, children }: { lang: Locale; children: React.ReactN
         <footer className="border-t border-border bg-site-gradient">
           <div className="mx-auto flex max-w-6xl flex-col gap-6 px-4 py-10 sm:flex-row sm:items-center sm:justify-between sm:px-6">
             <div className="space-y-1.5 text-sm text-muted">
-              <p className="glow font-mono text-foreground">
+              <p className="font-mono text-foreground">
                 {d.footer.built} {profile.name}
               </p>
               <p>{d.footer.note}</p>

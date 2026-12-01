@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { LessonScripts } from "@/components/lesson-scripts";
+import { LessonToc, type TocItem } from "@/components/lesson-toc";
+import { DoneToggle } from "@/components/progress";
 import { lessons } from "@/data/lessons";
 import { lessonContent } from "@/data/lessons-content";
 import { alternates, href, htmlLang, lessonHref, type Locale, topicHref } from "@/i18n/config";
@@ -22,13 +24,46 @@ export function lessonMetadata(lang: Locale, slug: string): Metadata {
   };
 }
 
+const entities: Record<string, string> = { "&amp;": "&", "&lt;": "<", "&gt;": ">", "&quot;": '"', "&#39;": "'", "&nbsp;": " " };
+
+const slugify = (text: string) =>
+  text
+    .normalize("NFD")
+    .replace(/\p{Diacritic}/gu, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
+
+/**
+ * Cada seção da lição começa com um rótulo curto (`<div class="sh">O cenário</div>`).
+ * Dá um id a cada <section> a partir desse rótulo e devolve a lista para o índice lateral.
+ */
+function withSectionIds(html: string): { html: string; toc: TocItem[] } {
+  const toc: TocItem[] = [];
+  const out = html.replace(/<section>(\s*<div class="sh"[^>]*>)([\s\S]*?)<\/div>/g, (_, open: string, inner: string) => {
+    const label = inner
+      .replace(/<[^>]+>/g, "")
+      .replace(/&[a-z#0-9]+;/g, (e) => entities[e] ?? e)
+      .trim();
+    let id = slugify(label) || `secao-${toc.length + 1}`;
+    if (toc.some((t) => t.id === id)) id = `${id}-${toc.length + 1}`;
+    toc.push({ id, label });
+    return `<section id="${id}">${open}${inner}</div>`;
+  });
+  return { html: out, toc };
+}
+
 export function LessonView({ lang, slug }: { lang: Locale; slug: string }) {
   const lesson = lessons.find((l) => l.slug === slug);
   const translated = lessonContent[slug]?.[lang];
   const content = translated ?? lessonContent[slug]?.pt;
   if (!lesson || !content) notFound();
   const d = getDictionary(lang).library;
-  const topic = lesson.topic ? findTopic(lang, lesson.topic)?.topic : undefined;
+  const found = lesson.topic ? findTopic(lang, lesson.topic) : undefined;
+  const topic = found?.topic;
+  const { html, toc } = withSectionIds(content.html);
+  const index = lessons.findIndex((l) => l.slug === slug);
+  const nextLesson = lessons.length > 1 ? lessons[(index + 1) % lessons.length] : undefined;
 
   return (
     <article className="pt-10 sm:pt-14">
@@ -44,11 +79,62 @@ export function LessonView({ lang, slug }: { lang: Locale; slug: string }) {
             </Link>
           </>
         )}
-        {!translated && <span className="w-full text-subtle">{d.lessonsNote}</span>}
+        {!translated && <span className="w-full text-muted">{d.lessonsNote}</span>}
       </nav>
       <style dangerouslySetInnerHTML={{ __html: content.css }} />
-      <div className="lesson" lang={htmlLang[translated ? lang : "pt"]} dangerouslySetInnerHTML={{ __html: content.html }} />
+      <div className="relative">
+        {toc.length > 2 && (
+          // O texto da lição tem 760px centralizados; o índice ocupa a margem esquerda quando ela comporta 12rem.
+          <aside className="absolute inset-y-0 left-[max(1.5rem,calc(50%-380px-14rem))] hidden w-48 xl:block">
+            <LessonToc items={toc} label={d.lessonToc} />
+          </aside>
+        )}
+        <div className="lesson" lang={htmlLang[translated ? lang : "pt"]} dangerouslySetInnerHTML={{ __html: html }} />
+      </div>
       <LessonScripts scripts={content.scripts} />
+
+      <footer className="mx-auto max-w-[760px] px-4 pb-16">
+        <h2 className="border-t border-border pt-10 font-mono text-sm text-muted">{d.lessonEnd}</h2>
+        <div className="mt-4 grid gap-3 sm:grid-cols-2">
+          {topic && found && (
+            <div className="flex flex-col gap-4 rounded-xl border border-border p-4">
+              <div>
+                <span className="text-xs text-muted">
+                  {d.lessonPartOf} · {getDictionary(lang).roadmap.phase} {found.topic.phase.number}
+                </span>
+                <Link
+                  href={topicHref(lang, topic.slug)}
+                  className="mt-1 block font-medium underline-offset-4 hover:underline"
+                >
+                  {topic.title}
+                </Link>
+              </div>
+              <div className="mt-auto">
+                <DoneToggle slug={topic.slug} lang={lang} />
+              </div>
+            </div>
+          )}
+          {nextLesson ? (
+            <Link
+              href={lessonHref(lang, nextLesson.slug)}
+              className="group flex flex-col rounded-xl border border-border p-4 transition-colors hover:bg-surface"
+            >
+              <span className="text-xs text-muted">{d.lessonNext} →</span>
+              <span className="mt-1 font-medium text-pretty group-hover:underline group-hover:underline-offset-4">
+                {nextLesson.title[lang]}
+              </span>
+              <span className="mt-1 line-clamp-2 text-sm text-pretty text-muted">{nextLesson.summary[lang]}</span>
+            </Link>
+          ) : (
+            <Link
+              href={href(lang, "lessons")}
+              className="flex items-center rounded-xl border border-border p-4 font-medium transition-colors hover:bg-surface"
+            >
+              {d.lessonAll} →
+            </Link>
+          )}
+        </div>
+      </footer>
     </article>
   );
 }

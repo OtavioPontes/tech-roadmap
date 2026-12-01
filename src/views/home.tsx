@@ -30,7 +30,7 @@ export function HomeView({ lang }: { lang: Locale }) {
 
       <div className="mx-auto max-w-6xl space-y-24 px-4 py-20 sm:px-6">
         {/* Ênfase: o roadmap é o que eu uso para estudar */}
-        <section id="agora" aria-labelledby="agora-title" className="scroll-mt-20">
+        <section id="agora" aria-labelledby="agora-title" >
           <SectionHeading eyebrow={d.nowEyebrow} id="agora-title">
             {d.nowTitle}
           </SectionHeading>
@@ -180,7 +180,7 @@ export function HomeView({ lang }: { lang: Locale }) {
                       className="object-cover object-top"
                     />
                   </div>
-                  <p className="mt-4 font-mono transition-colors group-hover:text-pink">{project.title}</p>
+                  <p className="mt-4 font-mono transition-colors group-hover:text-blue">{project.title}</p>
                   <p className="text-xs text-subtle">{project.stack.join(" · ")}</p>
                 </>
               );
@@ -224,7 +224,7 @@ export function HomeView({ lang }: { lang: Locale }) {
           </div>
 
           <div className="rounded-2xl border border-border bg-surface/50 p-6">
-            <p className="font-mono text-sm text-pink">{d.languages}</p>
+            <p className="font-mono text-sm text-blue">{d.languages}</p>
             <ul className="mt-3 space-y-3">
               {languages.map((l) => (
                 <li key={l.native} className="flex items-baseline justify-between gap-3">
@@ -249,7 +249,7 @@ export function HomeView({ lang }: { lang: Locale }) {
             <p className="mt-3 font-semibold">{d.contactTitle}</p>
             <a
               href={`mailto:${profile.email}`}
-              className="glow mt-1 block font-mono text-sm tracking-wide break-all text-foreground underline-offset-4 hover:underline"
+              className="mt-1 block font-mono text-sm tracking-wide break-all text-foreground underline-offset-4 hover:underline"
             >
               {profile.email}
             </a>
@@ -269,7 +269,7 @@ function Hero({ lang }: { lang: Locale }) {
       <p
         aria-hidden
         lang="ja"
-        className="glow pointer-events-none absolute top-1/2 left-6 hidden -translate-y-1/2 font-mono whitespace-nowrap text-lg tracking-[10px] text-foreground/80 [writing-mode:vertical-rl] xl:block"
+        className="pointer-events-none absolute top-1/2 left-6 hidden -translate-y-1/2 font-mono whitespace-nowrap text-lg tracking-[10px] text-foreground/80 [writing-mode:vertical-rl] xl:block"
       >
         ソフトウェア　エンジニア
       </p>
@@ -287,7 +287,7 @@ function Hero({ lang }: { lang: Locale }) {
         <div className="text-center md:text-left">
           <p className="font-mono text-sm text-muted">{d.hello}</p>
           <h1 className="glow mt-1 font-mono text-4xl font-medium tracking-tight sm:text-6xl">{profile.name}</h1>
-          <p className="glow-blue mt-3 font-mono text-lg text-blue sm:text-2xl">&lt;{profile.role}/&gt;</p>
+          <p className="mt-3 font-mono text-lg text-blue sm:text-2xl">&lt;{profile.role}/&gt;</p>
 
           <p className="mx-auto mt-6 max-w-2xl text-lg leading-relaxed text-pretty text-muted md:mx-0">
             {bio[lang].map((part, i) =>
@@ -323,7 +323,7 @@ function SectionHeading({ eyebrow, id, children }: { eyebrow: string; id: string
   return (
     <div>
       <p className="font-mono text-sm text-blue">{eyebrow}</p>
-      <h2 id={id} className="glow mt-2 font-mono text-2xl font-medium tracking-tight text-balance sm:text-3xl">
+      <h2 id={id} className="mt-2 font-mono text-2xl font-medium tracking-tight text-balance sm:text-3xl">
         {children}
       </h2>
     </div>

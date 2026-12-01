@@ -105,7 +105,8 @@ const SITE_CSS = `
 .lesson a{text-decoration:underline;text-underline-offset:3px}
 .lesson svg text{font-family:var(--font-geist-sans),system-ui,sans-serif}
 .lesson h2{letter-spacing:-0.015em}
-.lesson h1{font-family:var(--font-fira-code),ui-monospace,monospace;font-weight:500;text-shadow:1px 4px 20px var(--purple)}
+.lesson :is(p,ul,ol,dl,.key,.q,.promise):not(:is(.key,.q) *){max-width:58ch}
+.lesson h1{font-family:var(--font-fira-code),ui-monospace,monospace;font-weight:500}
 `;
 
 function convert(file) {

@@ -1,17 +1,42 @@
 import Image from "next/image";
+import NextLink from "next/link";
 import { images } from "@/data/images";
 import type { Book, Figure, Link as LinkType } from "@/data/types";
-import type { Locale } from "@/i18n/config";
+import { href, type LibraryKey, libraryKeys, type Locale } from "@/i18n/config";
 import { getDictionary } from "@/i18n/ui";
 import { sourceOf } from "@/lib/theme";
 
-export function PageHeader({ eyebrow, title, children }: { eyebrow?: string; title: string; children?: React.ReactNode }) {
+export function PageHeader({ nav, title, children }: { nav?: React.ReactNode; title: string; children?: React.ReactNode }) {
   return (
-    <header className="mx-auto max-w-6xl px-4 pt-12 pb-8 sm:px-6 sm:pt-16">
-      {eyebrow && <p className="mb-2 font-mono text-sm text-blue">{eyebrow}</p>}
-      <h1 className="glow font-mono text-3xl font-medium tracking-tight text-balance sm:text-4xl">{title}</h1>
+    <header className="mx-auto max-w-6xl px-4 pt-8 pb-8 sm:px-6 sm:pt-12">
+      {nav}
+      <h1 className={`font-mono text-3xl font-medium tracking-tight text-balance sm:text-4xl ${nav ? "mt-8 sm:mt-10" : "mt-4 sm:mt-4"}`}>
+        {title}
+      </h1>
       {children && <div className="mt-3 max-w-2xl text-lg text-pretty text-muted">{children}</div>}
     </header>
+  );
+}
+
+/** Sub-navegação entre as seções da Biblioteca (cursos, artigos, vídeos, livros, referências). */
+export function LibraryNav({ lang, current }: { lang: Locale; current: LibraryKey }) {
+  const d = getDictionary(lang).nav;
+  return (
+    <nav aria-label={d.libraryLabel}>
+      <ul className="-ml-3 flex flex-wrap gap-x-1 font-mono text-[13px]">
+        {libraryKeys.map((key) => (
+          <li key={key}>
+            <NextLink
+              href={href(lang, key)}
+              aria-current={key === current ? "page" : undefined}
+              className="flex min-h-11 items-center rounded-md border border-transparent px-3 text-muted outline-none transition-colors hover:bg-surface hover:text-foreground focus-visible:ring-2 focus-visible:ring-blue aria-[current=page]:border-blue/50 aria-[current=page]:bg-surface aria-[current=page]:text-blue sm:min-h-9"
+            >
+              {d[key]}
+            </NextLink>
+          </li>
+        ))}
+      </ul>
+    </nav>
   );
 }
 
@@ -109,18 +134,6 @@ export function BookCard({ book, lang }: { book: Book; lang: Locale }) {
         <p className="text-xs text-muted">{book.author}</p>
       </a>
     </li>
-  );
-}
-
-export function Chip({ children, muted }: { children: React.ReactNode; muted?: boolean }) {
-  return (
-    <span
-      className={`inline-flex items-center rounded-full border px-3 py-1 text-sm ${
-        muted ? "border-dashed border-border text-subtle" : "border-border bg-surface"
-      }`}
-    >
-      {children}
-    </span>
   );
 }
 

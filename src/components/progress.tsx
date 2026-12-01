@@ -16,7 +16,7 @@ export function DoneToggle({ slug, lang }: { slug: string; lang: Locale }) {
       aria-pressed={done}
       className={`inline-flex items-center gap-2 rounded-lg border px-4 py-2 text-sm font-medium transition-colors ${
         done
-          ? "border-emerald-600 bg-emerald-600 text-white hover:bg-emerald-700"
+          ? "border-green bg-green text-background hover:brightness-110"
           : "border-border bg-surface hover:border-foreground/30"
       }`}
     >
@@ -33,7 +33,7 @@ export function DoneDot({ slug, number, lang }: { slug: string; number: number; 
   return (
     <span
       className={`relative z-10 grid size-8 shrink-0 place-items-center rounded-full border-2 font-mono text-xs font-semibold transition-colors ${
-        done ? "border-emerald-600 bg-emerald-600 text-white" : "border-border bg-background text-muted"
+        done ? "border-green bg-green text-background" : "border-border bg-background text-muted"
       }`}
       aria-label={done ? getDictionary(lang).progress.done : undefined}
     >

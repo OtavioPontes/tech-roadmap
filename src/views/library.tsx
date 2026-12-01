@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArticleSearch, type ArticleEntry } from "@/components/article-search";
-import { BookCard, ExternalIcon, LangTag, LinkRow, PageHeader, SectionTitle } from "@/components/ui";
+import { BookCard, ExternalIcon, LangTag, LibraryNav, LinkRow, PageHeader, SectionTitle } from "@/components/ui";
 import { YouTube } from "@/components/youtube";
 import { lessons } from "@/data/lessons";
 import { blogs, newsletters } from "@/data/library";
@@ -21,7 +21,7 @@ export function CoursesView({ lang }: { lang: Locale }) {
   const { courses } = getContent(lang);
   return (
     <>
-      <PageHeader eyebrow={d.eyebrow} title={d.coursesTitle}>
+      <PageHeader nav={<LibraryNav lang={lang} current="courses" />} title={d.coursesTitle}>
         {d.coursesIntro}
       </PageHeader>
       <div className="mx-auto max-w-6xl px-4 pb-16 sm:px-6">
@@ -39,7 +39,7 @@ export function CoursesView({ lang }: { lang: Locale }) {
                   <LangTag lang={c.lang} />
                   <span
                     className={`ml-auto rounded-full px-2 py-0.5 font-medium ${
-                      c.free ? "bg-emerald-950 text-emerald-300" : "bg-stone-800 text-stone-300"
+                      c.free ? "bg-green/10 text-green" : "bg-surface text-muted"
                     }`}
                   >
                     {c.free ? d.free : d.paid}
@@ -80,7 +80,7 @@ export function ArticlesView({ lang }: { lang: Locale }) {
 
   return (
     <>
-      <PageHeader eyebrow={d.eyebrow} title={d.articlesTitle}>
+      <PageHeader nav={<LibraryNav lang={lang} current="articles" />} title={d.articlesTitle}>
         {d.articlesIntro(entries.length)}
       </PageHeader>
       <div className="mx-auto max-w-6xl px-4 pb-16 sm:px-6">
@@ -104,7 +104,7 @@ export function VideosView({ lang }: { lang: Locale }) {
 
   return (
     <>
-      <PageHeader eyebrow={d.eyebrow} title={d.videosTitle}>
+      <PageHeader nav={<LibraryNav lang={lang} current="videos" />} title={d.videosTitle}>
         {d.videosIntro(total)} {d.videosNote}
       </PageHeader>
       <div className="mx-auto max-w-6xl space-y-12 px-4 pb-16 sm:px-6">
@@ -138,7 +138,7 @@ export function LessonsView({ lang }: { lang: Locale }) {
   const d = getDictionary(lang).library;
   return (
     <>
-      <PageHeader eyebrow={d.eyebrow} title={d.lessonsTitle}>
+      <PageHeader title={d.lessonsTitle}>
         {d.lessonsIntro}
       </PageHeader>
       <div className="mx-auto max-w-6xl px-4 pb-16 sm:px-6">
@@ -188,7 +188,7 @@ export function BooksView({ lang }: { lang: Locale }) {
 
   return (
     <>
-      <PageHeader eyebrow={d.eyebrow} title={d.booksTitle}>
+      <PageHeader nav={<LibraryNav lang={lang} current="books" />} title={d.booksTitle}>
         {d.booksIntro}
       </PageHeader>
       <div className="mx-auto max-w-6xl space-y-14 px-4 pb-16 sm:px-6">
@@ -228,7 +228,7 @@ export function ReferencesView({ lang }: { lang: Locale }) {
   const { people } = getContent(lang);
   return (
     <>
-      <PageHeader eyebrow={d.eyebrow} title={d.refsTitle}>
+      <PageHeader nav={<LibraryNav lang={lang} current="references" />} title={d.refsTitle}>
         {d.refsIntro}
       </PageHeader>
       <div className="mx-auto max-w-6xl space-y-14 px-4 pb-16 sm:px-6">
