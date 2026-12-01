@@ -144,6 +144,11 @@ export const images = {
     "src": "/img/livros/como-fazer-amigos.webp",
     "width": 480,
     "height": 690
+  },
+  "livros/designing-data-intensive-applications": {
+    "src": "/img/livros/designing-data-intensive-applications.webp",
+    "width": 480,
+    "height": 630
   }
 } as const;
 

@@ -16,6 +16,7 @@ export const books: Book[] = [
   { id: "building-edm", title: "Building Event-Driven Microservices", author: "Adam Bellemare", cover: "livros/building-event-driven-microservices", category: "tecnico" },
   { id: "fundamentos-arquitetura", title: "Fundamentos da Arquitetura de Software", author: "Mark Richards e Neal Ford", cover: "livros/fundamentos-arquitetura-software", category: "tecnico" },
   { id: "partes-dificeis", title: "Arquitetura de Software: As Partes Difíceis", author: "Neal Ford, Mark Richards, Pramod Sadalage e Zhamak Dehghani", cover: "livros/arquitetura-partes-dificeis", category: "tecnico" },
+  { id: "ddia", title: "Designing Data-Intensive Applications (2ª edição)", author: "Martin Kleppmann e Chris Riccomini", cover: "livros/designing-data-intensive-applications", category: "tecnico" },
   { id: "sdi-1", title: "System Design Interview — Vol. 1", author: "Alex Xu", cover: "livros/system-design-interview-1", category: "tecnico" },
   { id: "sdi-2", title: "System Design Interview — Vol. 2", author: "Alex Xu e Sahn Lam", cover: "livros/system-design-interview-2", category: "tecnico" },
   // Carreira e desenvolvimento pessoal
@@ -40,6 +41,7 @@ export const courses: (Link & { description: string; free: boolean })[] = [
   { title: "Curso de Linux — Primeiros Passos", url: "https://www.youtube.com/watch?v=6nN2EglOqCM", source: "Curso em Vídeo", lang: "pt", free: true, description: "Curso gratuito em português para dar os primeiros passos com Linux e o terminal." },
   { title: "AWS Solutions Architect — Treinamento", url: "https://aws.amazon.com/pt/training/learn-about/architect/", source: "AWS", lang: "pt", free: true, description: "Trilha oficial da AWS de treinamentos digitais para arquitetos de soluções." },
   { title: "ByteByteGo — System Design", url: "https://bytebytego.com/", source: "ByteByteGo", lang: "en", free: false, description: "Plataforma do Alex Xu com guias visuais de System Design. Parte do conteúdo é gratuito." },
+  { title: "CS329Z — Engineering AI Agents", url: "https://cs329z.stanford.edu/", source: "Stanford", lang: "en", free: true, description: "Curso de Stanford sobre como construir sistemas de agentes de IA: RAG, uso de ferramentas e MCP, padrões de agentes, memória, multiagentes, DSPy, otimização e avaliação. Slides e vídeos das aulas abertos." },
 ];
 
 export const certifications: (Link & { badge: "badges/aws-cloud-practitioner" | "badges/aws-solutions-architect-associate" | "badges/aws-solutions-architect-professional" })[] = [

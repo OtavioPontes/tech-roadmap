@@ -326,6 +326,8 @@ export const contentEn: Record<string, string> = {
   "O Homem Mais Rico da Babilônia": "The Richest Man in Babylon",
   "Os Segredos da Mente Milionária": "Secrets of the Millionaire Mind",
   "Andrew Hunt e David Thomas": "Andrew Hunt and David Thomas",
+  "Designing Data-Intensive Applications (2ª edição)": "Designing Data-Intensive Applications (2nd edition)",
+  "Martin Kleppmann e Chris Riccomini": "Martin Kleppmann and Chris Riccomini",
   "Gamma, Helm, Johnson e Vlissides": "Gamma, Helm, Johnson and Vlissides",
   "Mark Richards e Neal Ford": "Mark Richards and Neal Ford",
   "Neal Ford, Mark Richards, Pramod Sadalage e Zhamak Dehghani": "Neal Ford, Mark Richards, Pramod Sadalage and Zhamak Dehghani",
@@ -351,6 +353,8 @@ export const contentEn: Record<string, string> = {
   "Trilha oficial da AWS de treinamentos digitais para arquitetos de soluções.": "AWS's official digital training path for solutions architects.",
   "Plataforma do Alex Xu com guias visuais de System Design. Parte do conteúdo é gratuito.":
     "Alex Xu's platform with visual System Design guides. Some of the content is free.",
+  "Curso de Stanford sobre como construir sistemas de agentes de IA: RAG, uso de ferramentas e MCP, padrões de agentes, memória, multiagentes, DSPy, otimização e avaliação. Slides e vídeos das aulas abertos.":
+    "Stanford course on building AI agent systems: RAG, tool use and MCP, agent design patterns, memory, multi-agent systems, DSPy, optimization and evaluation. Lecture slides and videos are open.",
 
   "Refatoração, microsserviços, arquitetura": "Refactoring, microservices, architecture",
   Microsserviços: "Microservices",

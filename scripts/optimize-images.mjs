@@ -39,6 +39,9 @@ const map = {
   '3458764630834111492': 'livros/como-fazer-amigos',
 };
 
+// Imagens que não vêm do Miro: já ficam otimizadas em public/img e só entram em images.ts.
+const local = ['livros/designing-data-intensive-applications'];
+
 const files = fs.readdirSync(SRC);
 const dims = {};
 for (const [id, name] of Object.entries(map)) {
@@ -52,6 +55,12 @@ for (const [id, name] of Object.entries(map)) {
   else await sharp(`${SRC}/${file}`).resize({ width: maxW, withoutEnlargement: true }).webp({ quality: 82 }).toFile(out);
   const m = await sharp(out).metadata();
   dims[name] = { src: '/' + out.replace(/^public\//, ''), width: m.width, height: m.pageHeight ?? m.height };
+}
+
+for (const name of local) {
+  const out = `${OUT}/${name}.webp`;
+  const m = await sharp(out).metadata();
+  dims[name] = { src: '/' + out.replace(/^public\//, ''), width: m.width, height: m.height };
 }
 
 fs.writeFileSync(
