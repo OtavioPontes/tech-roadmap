@@ -4,6 +4,8 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
+  /* Altura do header fixo: no celular a nav ocupa uma segunda linha. */
+  --header-h: 6.125rem;
   --background: #16171e;
   --surface: #1d1f2b;
   --foreground: #fafafa;
@@ -43,13 +45,12 @@
 
 html {
   scroll-behavior: smooth;
-  /* Altura do header fixo: no celular a nav ocupa uma segunda linha. */
-  scroll-padding-top: 7rem;
+  scroll-padding-top: calc(var(--header-h) + 1rem);
 }
 
 @media (min-width: 40rem) {
-  html {
-    scroll-padding-top: 5rem;
+  :root {
+    --header-h: 3.375rem;
   }
 }
 

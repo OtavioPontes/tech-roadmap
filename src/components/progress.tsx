@@ -14,7 +14,7 @@ export function DoneToggle({ slug, lang }: { slug: string; lang: Locale }) {
       type="button"
       onClick={() => toggle(slug)}
       aria-pressed={done}
-      className={`inline-flex items-center gap-2 rounded-lg border px-4 py-2 text-sm font-medium transition-colors ${
+      className={`inline-flex items-center gap-2 rounded-lg border px-4 py-2 text-sm font-medium transition-colors pointer-coarse:min-h-11 ${
         done
           ? "border-green bg-green text-background hover:brightness-110"
           : "border-border bg-surface hover:border-foreground/30"

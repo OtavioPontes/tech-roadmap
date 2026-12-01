@@ -147,14 +147,14 @@ export function LessonsView({ lang }: { lang: Locale }) {
             const topic = l.topic ? findTopic(lang, l.topic)?.topic : undefined;
             return (
               <li key={l.slug} className="flex h-full flex-col rounded-xl border border-border bg-surface p-5">
-                <span className="flex items-center gap-2 text-xs text-muted">
+                <span className="flex items-start gap-3 text-xs text-muted">
                   {topic ? (
-                    <Link href={topicHref(lang, topic.slug)} className="font-medium underline-offset-4 hover:underline">
+                    <Link href={topicHref(lang, topic.slug)} className="font-medium text-pretty underline-offset-4 hover:underline">
                       {topic.title}
                     </Link>
                   ) : null}
-                  <time dateTime={l.date} className="ml-auto font-mono">
-                    {l.date}
+                  <time dateTime={l.date} className="ml-auto shrink-0 font-mono whitespace-nowrap">
+                    {new Intl.DateTimeFormat(lang === "pt" ? "pt-BR" : "en", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).format(new Date(l.date))}
                   </time>
                 </span>
                 <Link href={lessonHref(lang, l.slug)} className="group mt-3 flex flex-1 flex-col">

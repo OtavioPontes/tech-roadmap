@@ -13,7 +13,7 @@ const normalize = (s: string) =>
   s
     .toLowerCase()
     .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "");
+    .replace(/\p{Diacritic}/gu, "");
 
 export function ArticleSearch({
   lang,
@@ -49,14 +49,20 @@ export function ArticleSearch({
     return [...map.entries()];
   }, [filtered]);
 
+  const clear = () => {
+    setQuery("");
+    setPhase("");
+    setLangFilter("");
+  };
+
   const pill = (active: boolean) =>
-    `rounded-full border px-3 py-1 text-sm transition-colors ${
+    `inline-flex items-center rounded-full border px-3 py-1 text-sm transition-colors pointer-coarse:min-h-11 ${
       active ? "border-foreground bg-foreground text-background" : "border-border hover:bg-surface"
     }`;
 
   return (
     <div>
-      <div className="sticky top-14 z-20 -mx-4 mb-6 space-y-3 border-b border-border bg-background/90 px-4 py-4 backdrop-blur sm:-mx-6 sm:px-6">
+      <div className="z-20 -mx-4 mb-6 space-y-3 border-b border-border bg-background/90 px-4 py-4 backdrop-blur sm:sticky sm:top-(--header-h) sm:-mx-6 sm:px-6">
         <input
           type="search"
           value={query}
@@ -65,21 +71,37 @@ export function ArticleSearch({
           aria-label={d.label}
           className="w-full rounded-lg border border-border bg-surface px-4 py-2.5 outline-none placeholder:text-subtle focus:border-foreground/40"
         />
-        <div className="flex flex-wrap items-center gap-2">
-          <button type="button" className={pill(!phase)} onClick={() => setPhase("")}>
-            {d.allPhases}
-          </button>
-          {phases.map((p) => (
-            <button key={p.slug} type="button" className={pill(phase === p.slug)} onClick={() => setPhase(p.slug)}>
-              {p.number}. {p.title}
+        <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
+          <div role="group" aria-label={d.phasesLabel} className="flex flex-wrap gap-2">
+            <button type="button" aria-pressed={!phase} className={pill(!phase)} onClick={() => setPhase("")}>
+              {d.allPhases}
             </button>
-          ))}
-          <span className="mx-1 hidden h-5 w-px bg-border sm:block" />
-          {(["", "pt", "en"] as const).map((l) => (
-            <button key={l || "all"} type="button" className={pill(langFilter === l)} onClick={() => setLangFilter(l)}>
-              {l === "" ? d.allLangs : d[l]}
-            </button>
-          ))}
+            {phases.map((p) => (
+              <button
+                key={p.slug}
+                type="button"
+                aria-pressed={phase === p.slug}
+                className={pill(phase === p.slug)}
+                onClick={() => setPhase(p.slug)}
+              >
+                {p.number}. {p.title}
+              </button>
+            ))}
+          </div>
+          <span aria-hidden className="mx-1 hidden h-5 w-px bg-border sm:block" />
+          <div role="group" aria-label={d.langsLabel} className="flex flex-wrap gap-2">
+            {(["", "pt", "en"] as const).map((l) => (
+              <button
+                key={l || "all"}
+                type="button"
+                aria-pressed={langFilter === l}
+                className={pill(langFilter === l)}
+                onClick={() => setLangFilter(l)}
+              >
+                {l === "" ? d.allLangs : d[l]}
+              </button>
+            ))}
+          </div>
         </div>
       </div>
 
@@ -88,7 +110,16 @@ export function ArticleSearch({
       </p>
 
       {groups.length === 0 ? (
-        <p className="py-12 text-center text-muted">{d.empty}</p>
+        <div className="flex flex-col items-center gap-4 py-12 text-center">
+          <p className="text-muted">{d.empty}</p>
+          <button
+            type="button"
+            onClick={clear}
+            className="inline-flex min-h-11 items-center rounded-lg border border-border bg-surface px-4 text-sm font-medium transition-colors hover:border-foreground/30"
+          >
+            {d.clear}
+          </button>
+        </div>
       ) : (
         <div className="space-y-8">
           {groups.map(([slug, group]) => (

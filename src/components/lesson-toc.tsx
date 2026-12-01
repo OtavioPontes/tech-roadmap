@@ -28,7 +28,7 @@ export function LessonToc({ items, label }: { items: TocItem[]; label: string })
   }, [items]);
 
   return (
-    <nav aria-label={label} className="sticky top-24">
+    <nav aria-label={label} className="sticky top-[calc(var(--header-h)+2rem)]">
       <p className="mb-3 font-mono text-xs text-muted">{label}</p>
       <ol className="space-y-0.5 border-l border-border text-sm">
         {items.map((item) => (
