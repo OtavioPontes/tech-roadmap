@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { LessonPlayer } from "@/components/lesson-player";
 import { LessonScripts } from "@/components/lesson-scripts";
+import { players } from "@/data/players";
 import { LessonToc, type TocItem } from "@/components/lesson-toc";
 import { DoneToggle } from "@/components/progress";
 import { lessons } from "@/data/lessons";
@@ -53,6 +55,18 @@ function withSectionIds(html: string): { html: string; toc: TocItem[] } {
   return { html: out, toc };
 }
 
+/**
+ * Divide o HTML da lição (envolto em `<div class="lesson-main">`) no `<figure class="map">` do início,
+ * que sai, e fecha/reabre o invólucro em cada metade. Sem mapa, o player fica logo depois do texto de abertura.
+ */
+function splitAtMap(html: string): [string, string] {
+  const map = html.match(/<figure class="map"[\s\S]*?<\/figure>/);
+  const start = map ? map.index! : html.indexOf("<section");
+  if (start === -1) return [html, ""];
+  const end = map ? start + map[0].length : start;
+  return [`${html.slice(0, start)}</div>`, `<div class="lesson-main">${html.slice(end)}`];
+}
+
 export function LessonView({ lang, slug }: { lang: Locale; slug: string }) {
   const lesson = lessons.find((l) => l.slug === slug);
   const translated = lessonContent[slug]?.[lang];
@@ -62,6 +76,10 @@ export function LessonView({ lang, slug }: { lang: Locale; slug: string }) {
   const found = lesson.topic ? findTopic(lang, lesson.topic) : undefined;
   const topic = found?.topic;
   const { html, toc } = withSectionIds(content.html);
+  const script = players[slug];
+  // Com player, ele toma o lugar do mapa estático do início da lição (o artigo segue logo abaixo).
+  const [intro, outro] = script ? splitAtMap(html) : [html, ""];
+  const articleLang = htmlLang[translated ? lang : "pt"];
   const index = lessons.findIndex((l) => l.slug === slug);
   const nextLesson = lessons.length > 1 ? lessons[(index + 1) % lessons.length] : undefined;
 
@@ -89,7 +107,13 @@ export function LessonView({ lang, slug }: { lang: Locale; slug: string }) {
             <LessonToc items={toc} label={d.lessonToc} />
           </aside>
         )}
-        <div className="lesson" lang={htmlLang[translated ? lang : "pt"]} dangerouslySetInnerHTML={{ __html: html }} />
+        <div className="lesson" lang={articleLang} dangerouslySetInnerHTML={{ __html: intro }} />
+        {script && (
+          <>
+            <LessonPlayer script={script} lang={lang} t={d.player} />
+            <div className="lesson" lang={articleLang} dangerouslySetInnerHTML={{ __html: outro }} />
+          </>
+        )}
       </div>
       <LessonScripts scripts={content.scripts} />
 

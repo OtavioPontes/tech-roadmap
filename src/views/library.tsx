@@ -4,6 +4,7 @@ import { ArticleSearch, type ArticleEntry } from "@/components/article-search";
 import { BookCard, ExternalIcon, LangTag, LibraryNav, LinkRow, PageHeader, SectionTitle } from "@/components/ui";
 import { YouTube } from "@/components/youtube";
 import { lessons } from "@/data/lessons";
+import { players } from "@/data/players";
 import { blogs, newsletters } from "@/data/library";
 import { alternates, lessonHref, type Locale, routes, topicHref } from "@/i18n/config";
 import { findTopic, getContent } from "@/i18n/content";
@@ -160,7 +161,14 @@ export function LessonsView({ lang }: { lang: Locale }) {
                 <Link href={lessonHref(lang, l.slug)} className="group mt-3 flex flex-1 flex-col">
                   <span className="font-semibold text-pretty group-hover:underline group-hover:underline-offset-4">{l.title[lang]}</span>
                   <span className="mt-2 flex-1 text-sm text-pretty text-muted">{l.summary[lang]}</span>
-                  <span className="mt-4 text-sm font-medium">{d.readLesson} →</span>
+                  <span className="mt-4 flex items-center gap-2 text-sm font-medium">
+                    {d.readLesson} →
+                    {players[l.slug] && (
+                      <span className="ml-auto rounded-full border border-blue/40 px-2 py-0.5 font-mono text-[11px] font-normal text-blue">
+                        ▶ {d.player.interactive}
+                      </span>
+                    )}
+                  </span>
                 </Link>
               </li>
             );
