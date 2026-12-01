@@ -1,7 +1,9 @@
+import { rateLimit } from "./rate-limit";
 import { sagaPattern } from "./saga-pattern";
 import type { PlayerScript } from "./types";
 
 /** Lições que têm player interativo, por slug (o player aparece acima do artigo). */
 export const players: Record<string, PlayerScript> = {
   "saga-pattern": sagaPattern,
+  "rate-limit": rateLimit,
 };

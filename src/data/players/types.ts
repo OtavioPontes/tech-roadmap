@@ -22,7 +22,14 @@ export type PlayerNode = {
   db?: boolean;
 };
 
-export type Packet = { from: string; to: string; label: L; tone: Tone };
+export type Packet = {
+  from: string;
+  to: string;
+  label: L;
+  tone: Tone;
+  /** Sai junto com o pacote anterior em vez de esperar ele chegar. */
+  parallel?: boolean;
+};
 
 export type MetricValue = { value: string | L; tone?: Tone };
 

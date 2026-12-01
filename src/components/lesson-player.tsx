@@ -30,9 +30,16 @@ const NODE: Record<NodeState, { stroke: string; tint: number; text: string }> = 
   dim: { stroke: "#2b2e40", tint: 0, text: "var(--subtle)" },
 };
 
-const packetStart = (i: number) => i * (PACKET_MS + GAP_MS);
+/** Início (ms) de cada pacote: um depois do outro, ou junto com o anterior quando `parallel`. */
+function packetStarts(step: PlayerStep): number[] {
+  const starts: number[] = [];
+  (step.packets ?? []).forEach((p, i) => {
+    starts.push(i === 0 ? 0 : p.parallel ? starts[i - 1] : starts[i - 1] + PACKET_MS + GAP_MS);
+  });
+  return starts;
+}
 /** Momento em que o passo "assenta": o último pacote chegou e nós/métricas assumem o novo estado. */
-const settleAt = (step: PlayerStep) => (step.packets?.length ? packetStart(step.packets.length - 1) + PACKET_MS : 250);
+const settleAt = (step: PlayerStep) => (step.packets?.length ? Math.max(...packetStarts(step)) + PACKET_MS : 250);
 
 const ease = (p: number) => (p < 0.5 ? 2 * p * p : 1 - (-2 * p + 2) ** 2 / 2);
 
@@ -186,7 +193,7 @@ export function LessonPlayer({ script, lang, t: s }: { script: PlayerScript; lan
   );
 
   return (
-    <section ref={rootRef} aria-label={s.title} className="mx-auto my-8 max-w-[760px] px-4">
+    <section ref={rootRef} aria-label={s.title} className="mx-auto mt-10 mb-10 max-w-[760px] px-4">
       <div className="overflow-hidden rounded-2xl border border-border bg-surface">
         <header className="flex items-center gap-3 border-b border-border px-4 py-2.5">
           <h2 className="font-mono text-xs tracking-wide text-muted uppercase">{s.title}</h2>
@@ -328,10 +335,11 @@ function Diagram({
   className: string;
 }) {
   const byId = new Map(nodes.map((n) => [n.id, n]));
-  const packets = (step.packets ?? []).map((p, i) => ({ p, progress: (time - packetStart(i)) / PACKET_MS }));
+  const starts = packetStarts(step);
+  const packets = (step.packets ?? []).map((p, i) => ({ p, progress: (time - starts[i]) / PACKET_MS }));
   const hotEdges = new Map<string, Tone>();
   for (const { p, progress } of packets) {
-    if (progress >= 0 && progress <= 1) hotEdges.set([p.from, p.to].sort().join("|"), p.tone);
+    if (progress >= 0 && progress < 1) hotEdges.set([p.from, p.to].sort().join("|"), p.tone);
   }
   return (
     <svg viewBox={`0 0 ${width} ${height}`} role="img" aria-label={step.title[lang]} className={`w-full bg-background/40 ${className || "block"}`}>
@@ -355,16 +363,29 @@ function Diagram({
           state={shown.nodes?.[n.id] ?? "idle"}
           note={shown.notes?.[n.id]?.[lang]}
           lang={lang}
+          width={width}
         />
       ))}
       {packets.map(({ p, progress }, i) =>
-        progress >= 0 && progress <= 1 ? <PacketDot key={i} packet={p} progress={ease(progress)} byId={byId} lang={lang} /> : null,
+        progress >= 0 && progress < 1 ? <PacketDot key={i} packet={p} progress={ease(progress)} byId={byId} lang={lang} width={width} /> : null,
       )}
     </svg>
   );
 }
 
-function Node({ node, state, note, lang }: { node: PlayerNode; state: NodeState; note?: string; lang: Locale }) {
+function Node({
+  node,
+  state,
+  note,
+  lang,
+  width,
+}: {
+  node: PlayerNode;
+  state: NodeState;
+  note?: string;
+  lang: Locale;
+  width: number;
+}) {
   const w = node.w ?? BOX_W;
   const look = NODE[state];
   const fill = look.tint ? `color-mix(in oklab, ${look.stroke} ${look.tint}%, var(--surface))` : "var(--surface)";
@@ -398,11 +419,11 @@ function Node({ node, state, note, lang }: { node: PlayerNode; state: NodeState;
       )}
       {note && (
         <text
-          x={node.x}
+          x={noteX(node.x, note, width)}
           y={node.y + BOX_H / 2 + 16}
           textAnchor="middle"
           fontSize={12}
-          style={{ fill: look.stroke === NODE.idle.stroke ? "var(--muted)" : look.stroke, fontFamily: "var(--font-fira-code), monospace" }}
+          style={{ fill: state === "idle" ? "var(--muted)" : state === "dim" ? "var(--subtle)" : look.stroke, fontFamily: "var(--font-fira-code), monospace" }}
         >
           {note}
         </text>
@@ -411,16 +432,24 @@ function Node({ node, state, note, lang }: { node: PlayerNode; state: NodeState;
   );
 }
 
+/** Centro da anotação, deslocado para dentro quando ela passaria da borda do viewBox (~7,2px por caractere a 12px). */
+function noteX(x: number, note: string, width: number) {
+  const half = (note.length * 7.2) / 2;
+  return Math.min(Math.max(x, half + 2), width - half - 2);
+}
+
 function PacketDot({
   packet,
   progress,
   byId,
   lang,
+  width,
 }: {
   packet: Packet;
   progress: number;
   byId: Map<string, PlayerNode>;
   lang: Locale;
+  width: number;
 }) {
   const { x1, y1, x2, y2 } = segment(byId.get(packet.from)!, byId.get(packet.to)!);
   const x = x1 + (x2 - x1) * progress;
@@ -432,7 +461,8 @@ function PacketDot({
     <g>
       <circle cx={x} cy={y} r={9} fill={color} opacity={0.25} />
       <circle cx={x} cy={y} r={5} fill={color} />
-      <g transform={`translate(${x - lw / 2} ${y - 34})`}>
+      {/* O rótulo segue o pacote, mas nunca sai do viewBox. */}
+      <g transform={`translate(${Math.min(Math.max(x - lw / 2, 2), width - lw - 2)} ${y - 34 < 2 ? y + 12 : y - 34})`}>
         <rect width={lw} height={22} rx={11} fill="var(--background)" stroke={color} strokeWidth={1.25} />
         <text x={lw / 2} y={15} textAnchor="middle" fontSize={12} style={{ fill: color, fontFamily: "var(--font-fira-code), monospace" }}>
           {label}

@@ -56,12 +56,15 @@ function withSectionIds(html: string): { html: string; toc: TocItem[] } {
 }
 
 /**
- * Divide o HTML da lição (envolto em `<div class="lesson-main">`) no `<figure class="map">` do início,
- * que sai, e fecha/reabre o invólucro em cada metade. Sem mapa, o player fica logo depois do texto de abertura.
+ * Divide o HTML da lição (envolto em `<div class="lesson-main">`) no mapa do início (o primeiro <figure>
+ * antes da primeira <section>), que sai, e fecha/reabre o invólucro em cada metade.
+ * Sem mapa, o player fica logo depois do texto de abertura.
  */
 function splitAtMap(html: string): [string, string] {
-  const map = html.match(/<figure class="map"[\s\S]*?<\/figure>/);
-  const start = map ? map.index! : html.indexOf("<section");
+  const firstSection = html.indexOf("<section");
+  const found = html.match(/<figure[\s>][\s\S]*?<\/figure>/);
+  const map = found && (firstSection === -1 || found.index! < firstSection) ? found : null;
+  const start = map ? map.index! : firstSection;
   if (start === -1) return [html, ""];
   const end = map ? start + map[0].length : start;
   return [`${html.slice(0, start)}</div>`, `<div class="lesson-main">${html.slice(end)}`];
@@ -107,11 +110,20 @@ export function LessonView({ lang, slug }: { lang: Locale; slug: string }) {
             <LessonToc items={toc} label={d.lessonToc} />
           </aside>
         )}
-        <div className="lesson" lang={articleLang} dangerouslySetInnerHTML={{ __html: intro }} />
+        <div
+          // Com player, a primeira metade termina no texto de abertura: sem o respiro do fim do artigo.
+          className={script ? "lesson [&_.lesson-main]:pb-0!" : "lesson"}
+          lang={articleLang}
+          dangerouslySetInnerHTML={{ __html: intro }}
+        />
         {script && (
           <>
             <LessonPlayer script={script} lang={lang} t={d.player} />
-            <div className="lesson" lang={articleLang} dangerouslySetInnerHTML={{ __html: outro }} />
+            <div
+              className="lesson [&_.lesson-main]:pt-0! [&_.lesson-main>section:first-child]:mt-0!"
+              lang={articleLang}
+              dangerouslySetInnerHTML={{ __html: outro }}
+            />
           </>
         )}
       </div>
