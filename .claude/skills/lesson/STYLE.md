@@ -14,9 +14,17 @@ The look is a **clean technical document**: white page, navy ink, sand as the on
 
 ## Layout
 - One reading column, max 760px, 16px side gutter on phones.
-- Title + one-sentence promise, then the ladder sections, then Terms, Check, Sources.
+- Title + one-sentence promise, then the ladder sections, then Deep dive, FAQ, Terms, Check, Sources.
 - Section heading = Oxanium heading with a 26px icon in a square tinted with the section colour (`color-mix` 12%, radius 4px).
 - Hierarchy comes from thin 1px borders, section colour and type, never from shadows.
+
+## Markup
+`publish-lesson` converts the file for the site, which relies on this structure:
+- Everything inside one `<main>`: `<h1>`, `<p class="promise">`, the map in a `<figure>`, then the sections.
+- Each section is a bare `<section>` whose first child is `<div class="sh">` holding the icon and the section heading: the site builds its table of contents from it.
+- Scripts attach events with `addEventListener`, because the site runs them inside a function and inline `onclick="fn()"` can't see `fn`.
+- CSS selectors are plain lists: a comma inside `:is()` or `:where()` breaks the site's scoping.
+- Colours come from the tokens below, which the site maps to its dark palette.
 
 ## Tokens
 | Role | Value |
@@ -34,6 +42,8 @@ Section colours (icon and heading): blue `#3767A8`, amber `#B87A12`, purple `#5A
 
 ## Components
 - **Key idea:** the one sand box of the lesson, heading in sand ink.
+- **Deep dive:** one section, an `<h3>` per topic (17px, 600, ink strong). Wide tables and code scroll inside their own box on phones.
+- **FAQ:** `<dl class="faq">`, one `<div>` per question with a 1px line on top; question in ink strong 500, answer below, always visible.
 - **Terms:** term in the purple accent, then the definition.
 - **Check:** each option is a full-width button with a 1px strong-line border; the pick turns right/wrong and the reason appears below.
 - **Code:** dark block `#0F161E`, text `#D9DFE5`.
