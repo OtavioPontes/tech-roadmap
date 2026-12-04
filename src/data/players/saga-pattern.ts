@@ -187,16 +187,16 @@ export const sagaPattern: PlayerScript = {
       title: { pt: "C1 · Pedidos cancela o #1042", en: "C1 · Orders cancels #1042" },
       body: {
         pt: "O pedido não é apagado: ele passa a `CANCELADO`. O histórico continua contando o que aconteceu.",
-        en: "The order is not deleted: it becomes `CANCELLED`. The history still tells what happened.",
+        en: "The order is not deleted: it becomes `CANCELED`. The history still tells what happened.",
       },
       packets: [
         { from: "orch", to: "orders", label: { pt: "C1 · cancelar", en: "C1 · cancel" }, tone: "back" },
         { from: "orders", to: "orch", label: { pt: "COMMIT ✓", en: "COMMIT ✓" }, tone: "ok" },
       ],
       nodes: { orch: "undo", orders: "undo", stock: "undo", payment: "fail", delivery: "dim" },
-      notes: { orders: { pt: "#1042 CANCELADO", en: "#1042 CANCELLED" }, stock: { pt: "8 → 10", en: "8 → 10" } },
+      notes: { orders: { pt: "#1042 CANCELADO", en: "#1042 CANCELED" }, stock: { pt: "8 → 10", en: "8 → 10" } },
       metrics: {
-        order: { value: { pt: "CANCELADO", en: "CANCELLED" }, tone: "ok" },
+        order: { value: { pt: "CANCELADO", en: "CANCELED" }, tone: "ok" },
         stock: { value: "10", tone: "ok" },
         wallet: { value: "R$ 120" },
         delivery: { value: "—" },
@@ -207,17 +207,17 @@ export const sagaPattern: PlayerScript = {
       title: { pt: "Consistência eventual", en: "Eventual consistency" },
       body: {
         pt: "Por um intervalo os bancos discordaram; a saga garante que esse intervalo termina. O estoque voltou a 10, o pedido está cancelado, a Ana é avisada e a Entrega nunca foi chamada.",
-        en: "For a while the databases disagreed; the saga guarantees that the window closes. Stock is back at 10, the order is cancelled, Ana is notified and Delivery was never called.",
+        en: "For a while the databases disagreed; the saga guarantees that the window closes. Stock is back at 10, the order is canceled, Ana is notified and Delivery was never called.",
       },
-      packets: [{ from: "orch", to: "client", label: { pt: "pedido cancelado", en: "order cancelled" }, tone: "back" }],
+      packets: [{ from: "orch", to: "client", label: { pt: "pedido cancelado", en: "order canceled" }, tone: "back" }],
       nodes: { client: "active", orch: "ok", orders: "ok", stock: "ok", payment: "ok", delivery: "dim" },
       notes: {
-        orders: { pt: "#1042 CANCELADO", en: "#1042 CANCELLED" },
+        orders: { pt: "#1042 CANCELADO", en: "#1042 CANCELED" },
         stock: { pt: "10", en: "10" },
         payment: { pt: "nada cobrado", en: "nothing charged" },
       },
       metrics: {
-        order: { value: { pt: "CANCELADO", en: "CANCELLED" }, tone: "ok" },
+        order: { value: { pt: "CANCELADO", en: "CANCELED" }, tone: "ok" },
         stock: { value: "10", tone: "ok" },
         wallet: { value: "R$ 120", tone: "ok" },
         delivery: { value: "—" },
@@ -227,8 +227,8 @@ export const sagaPattern: PlayerScript = {
       short: { pt: "E se…", en: "What if…" },
       title: { pt: "E se o pagamento passasse?", en: "What if the payment went through?" },
       body: {
-        pt: "Com saldo, T3 confirma e a saga só anda para frente: T4 agenda a entrega. Depois do pivô vêm só passos repetíveis (idempotentes, tentados de novo até dar certo). Por isso tudo o que é irreversível fica no pivô ou depois dele.",
-        en: "With enough balance, T3 commits and the saga only moves forward: T4 schedules delivery. After the pivot come only retriable steps (idempotent, retried until they succeed). That is why anything irreversible goes in the pivot or after it.",
+        pt: "Com R$ 500 de saldo, T3 confirma e a saga só anda para frente: T4 agenda a entrega, e o pedido é aprovado. Depois do pivô vêm só passos repetíveis (idempotentes, tentados de novo até dar certo). Por isso tudo o que é irreversível fica no pivô ou depois dele.",
+        en: "With a balance of R$ 500, T3 commits and the saga only moves forward: T4 schedules delivery, and the order is approved. After the pivot come only retriable steps (idempotent, retried until they succeed). That is why anything irreversible goes in the pivot or after it.",
       },
       key: {
         pt: "Compensáveis antes do pivô, repetíveis depois. O pivô decide para que lado a saga anda.",
@@ -250,7 +250,7 @@ export const sagaPattern: PlayerScript = {
       metrics: {
         order: { value: { pt: "APROVADO", en: "APPROVED" }, tone: "ok" },
         stock: { value: "8" },
-        wallet: { value: "−R$ 300" },
+        wallet: { value: "R$ 200" },
         delivery: { value: { pt: "agendada", en: "scheduled" }, tone: "ok" },
       },
     },

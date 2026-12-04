@@ -7,12 +7,12 @@ export const lessons: Lesson[] = [
   {
     slug: "saga-pattern",
     title: {
-      pt: "Saga Pattern: como “desfazer” uma compra que passou por quatro microsserviços",
-      en: "Saga pattern: undoing a purchase that went through four microservices",
+      pt: "Saga: como cancelar uma compra que já passou por vários serviços",
+      en: "Saga: canceling a purchase that already went through several services",
     },
     summary: {
-      pt: "Quando um pedido atravessa vários serviços, cada um com seu banco, não existe um único ROLLBACK. A saga troca a transação gigante por transações locais com compensação.",
-      en: "When an order crosses several services, each with its own database, there is no single ROLLBACK. A saga replaces the big transaction with local transactions that can be compensated.",
+      pt: "Quando cada serviço tem o próprio banco, não existe um ROLLBACK que desfaça tudo. A saga resolve isso com passos pequenos e um jeito de anular cada um.",
+      en: "When each service has its own database, there is no ROLLBACK that undoes everything. A saga solves this with small steps and a way to cancel each one.",
     },
     topic: "consistencia-de-dados",
     date: "2026-11-30",
