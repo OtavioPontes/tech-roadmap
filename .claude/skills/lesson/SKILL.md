@@ -13,9 +13,9 @@ A **lesson** is one self-contained HTML file that teaches one concept, starting 
 
 2. **Research.** Read the material the user passed, then find 3–6 **primary sources** (official docs, the creator's own post), at least one of them showing the internals: the spec, the paper or the source code. Never trust parametric knowledge: every claim in the lesson traces to a source you read this session.
 
-   Then collect the questions people really ask about the concept, from official FAQs, Stack Overflow, issue trackers and interview lists. Those pages supply the questions; the primary sources supply the answers.
+   Then collect the questions interviewers ask most about the concept: open several interview lists and keep the ones that repeat across them. Those pages supply the questions; the primary sources supply the answers.
 
-   Done when you hold the sources, the one concrete example the lesson will run on, and 5–8 questions, each with a source that answers it.
+   Done when you hold the sources, the one concrete example the lesson will run on, and 6–10 questions, each with a source that answers it.
 
 3. **Write** `lessons/<slug>/lesson.html` at the repository root, in the language of the request (or `--lang`), styled by [`STYLE.md`](STYLE.md). `lessons/` holds drafts and is git-ignored; `publish-lesson` turns a draft into the site's `content/lessons/`.
 
@@ -35,12 +35,13 @@ A **lesson** is one self-contained HTML file that teaches one concept, starting 
    - **Failure**: what happens under concurrency, crashes, retries and timeouts; which guarantees hold and which don't.
    - **Cost**: latency, memory, throughput or money, worked out in numbers on the example.
    - **Alternatives**: a table of the real competitors, with the condition that makes each one the right pick.
+   - **Tools**: a table of the most used technologies that implement the concept, grouped by role, saying what each one does. Base “most used” on numbers you checked (surveys, downloads, mentions) and show them.
    - **Production**: the parameters to set, what to monitor, and the mistakes reported by people who run it.
 
    Drop a topic only when the concept has nothing to say about it. Run every snippet that can run before it goes in, and label the rest as pseudocode.
 
    Then add:
-   - **FAQ**: the questions from step 2. The first sentence answers the question; after it come the reason, the exception or the example, and a link to the source. When the answer is "it depends", name what it depends on and say what to choose in each case.
+   - **FAQ**: the interview questions from step 2, most repeated first. The first sentence answers the question; after it come the reason, the exception or the example, and a link to the source. When the answer is "it depends", name what it depends on and say what to choose in each case.
    - **Terms**: every technical term the lesson used, a one-line definition each (what it IS), with `Avoid:` (in the lesson's language) for weaker synonyms.
    - **Check**: 4–6 questions that make the reader apply the concept to a new case, at least two of them on the deep dive, answer hidden behind a click.
    - **Sources**: the primary sources, one marked as the next thing to read or watch.
