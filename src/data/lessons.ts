@@ -5,6 +5,16 @@ import type { Lesson } from "./types";
 // Mais recente primeiro.
 export const lessons: Lesson[] = [
   {
+    slug: "goroutines",
+    title: { pt: "Goroutines", en: "Goroutines" },
+    summary: {
+      pt: "Como um programa em Go espera por milhares de coisas ao mesmo tempo com poucas threads.",
+      en: "How a Go program waits for thousands of things at the same time with only a handful of threads.",
+    },
+    topic: "otimizacao-e-performance",
+    date: "2026-12-05",
+  },
+  {
     slug: "saga-pattern",
     title: {
       pt: "Saga: como cancelar uma compra que já passou por vários serviços",

@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Goroutines</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&family=Oxanium:wght@600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    color-scheme: light;
+    --bg:#FFFFFF; --subtle:#F5F7F9;
+    --ink:#1B2632; --body:#263444; --muted:#4A5D72; --faint:#677A8E;
+    --line:#E3E8ED; --line2:#CBD3DB;
+    --sand-bg:#FCFAF7; --sand-bd:#E6D5C1; --sand-tx:#5B4630;
+    --terms:#5A4BD1; --terms-bg:#ECEAFB;
+    --ok:#2F8A5B; --ok-bg:#E3F3EA; --bad:#B83A31; --bad-bg:#FBE6E3;
+    --focus:#3767A8;
+    --blue:#3767A8; --amber:#946108; --purple:#5A4BD1; --green:#2F8A5B; --teal:#0E7C86; --sandc:#8A6A3F;
+    --r:4px;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--body);font:16px/1.65 Onest,system-ui,-apple-system,"Segoe UI",sans-serif}
+  main{max-width:760px;margin:0 auto;padding:48px 16px 80px}
+  h1,h2{color:var(--ink);letter-spacing:-0.03em;text-wrap:balance;margin:0}
+  h1{font-weight:700;font-size:clamp(24px,3.4vw,30px);line-height:1.2}
+  h2{font-weight:600;font-size:20px;line-height:1.3;margin:6px 0 12px}
+  .promise{color:var(--muted);margin:10px 0 28px;font-size:17px}
+  section{margin-top:44px}
+  .sh{display:flex;align-items:center;gap:10px;font:600 12px/1 Oxanium,system-ui,sans-serif;text-transform:uppercase;letter-spacing:.08em;color:var(--c)}
+  .ic{width:26px;height:26px;border-radius:var(--r);display:grid;place-items:center;background:color-mix(in srgb,var(--c) 12%,var(--bg))}
+  .ic svg{width:16px;height:16px;stroke:var(--c);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  h3{font-weight:600;font-size:17px;line-height:1.35;color:var(--ink);letter-spacing:-0.015em;margin:32px 0 10px}
+  p{margin:0 0 14px}
+  ul,ol{padding-left:20px;margin:0 0 16px}
+  li{margin-bottom:8px}
+  .tw{overflow-x:auto;margin:8px 0 18px}
+  .tw table{min-width:640px;margin:0}
+  code,.mono{font-family:"JetBrains Mono",ui-monospace,Consolas,monospace;font-size:.9em;font-variant-numeric:tabular-nums;font-variant-ligatures:none}
+  :not(pre)>code{background:var(--subtle);border:1px solid var(--line);border-radius:var(--r);padding:1px 5px;color:var(--ink);white-space:nowrap}
+  pre{tab-size:4;background:#0F161E;color:#D9DFE5;border-radius:var(--r);padding:14px 16px;overflow-x:auto;font:13.5px/1.6 "JetBrains Mono",ui-monospace,Consolas,monospace;font-variant-ligatures:none;margin:0 0 16px}
+  pre .k{color:#8FB4E3} pre .s{color:#E2C58F} pre .e{color:#F0A39C} pre .c{color:#7E8C9A}
+  figure{margin:16px 0 20px;border:1px solid var(--line);border-radius:var(--r);padding:12px;background:var(--bg)}
+  figure svg{display:block;width:100%;height:auto}
+  .key{background:var(--sand-bg);border:1px solid var(--sand-bd);border-radius:var(--r);padding:16px 18px;margin:20px 0}
+  .key b{display:block;color:var(--sand-tx);font-weight:600;margin-bottom:4px}
+  .key p{margin:0;color:var(--sand-tx)}
+  table{border-collapse:collapse;width:100%;margin:8px 0 18px;font-size:14.5px}
+  th,td{border:1px solid var(--line);padding:7px 10px;text-align:left;vertical-align:top}
+  th{background:var(--subtle);color:var(--ink);font-weight:500}
+  td.num{font-family:"JetBrains Mono",monospace;font-variant-numeric:tabular-nums}
+  .ok{color:var(--ok);font-weight:500} .bad{color:var(--bad);font-weight:500}
+  ul.fix{padding:0;list-style:none;margin:0 0 16px}
+  ul.fix li{border:1px solid var(--line);border-radius:var(--r);padding:10px 14px;margin-bottom:8px}
+  ul.fix li b{color:var(--ink);font-weight:500}
+  ul.fix .rm{display:block;color:var(--ok);font-size:14px;margin-top:2px}
+  :focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+  /* terms */
+  dl.terms{margin:12px 0 0}
+  dl.terms div{border-top:1px solid var(--line);padding:10px 0}
+  dl.terms dt{color:var(--terms);font-weight:500}
+  dl.terms dd{margin:2px 0 0}
+  dl.terms .avoid{color:var(--faint);font-size:14px}
+  /* check */
+  .q{border:1px solid var(--line);border-radius:var(--r);padding:14px 16px;margin-bottom:14px}
+  .q p.qt{color:var(--ink);font-weight:500;margin-bottom:10px}
+  .opt{display:block;width:100%;text-align:left;font:15px/1.45 Onest,system-ui,sans-serif;color:var(--body);background:var(--bg);border:1px solid var(--line2);border-radius:var(--r);padding:9px 12px;margin-bottom:6px;cursor:pointer}
+  .opt:hover{border-color:var(--blue)}
+  .opt.right{background:var(--ok-bg);border-color:var(--ok);color:var(--ok)}
+  .opt.wrong{background:var(--bad-bg);border-color:var(--bad);color:var(--bad)}
+  .why{display:none;margin-top:8px;color:var(--muted);font-size:15px}
+  .q.done .why{display:block}
+  .faq{margin:12px 0 0}
+  .faq div{border-top:1px solid var(--line);padding:12px 0}
+  .faq dt{color:var(--ink);font-weight:500}
+  .faq dd{margin:4px 0 0}
+  ol.src{padding-left:20px} ol.src li{margin-bottom:8px}
+  .next{display:inline-block;font-size:12px;font-weight:500;color:var(--sand-tx);background:var(--sand-bg);border:1px solid var(--sand-bd);border-radius:var(--r);padding:0 6px;margin-left:6px}
+  a{color:var(--blue)}
+  @media print{
+    .why{display:block!important}
+    main{padding-top:0}
+  }
+</style>
+</head>
+<body>
+<main>
+
+<h1>Goroutines</h1>
+<p class="promise">How a Go program waits for thousands of things at the same time with only a handful of threads.</p>
+
+<!-- MAP -->
+<figure aria-label="Map: your code starts goroutines, the Go scheduler runs them on a few OS threads, and the threads run on the CPU cores">
+<svg viewBox="0 0 720 150" font-family="Onest, system-ui, sans-serif" font-size="14">
+  <defs><marker id="m1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#3767A8"/></marker></defs>
+  <g fill="#F5F7F9" stroke="#CBD3DB"><rect x="10" y="50" width="100" height="50" rx="4"/><rect x="330" y="50" width="110" height="50" rx="4"/><rect x="480" y="50" width="100" height="50" rx="4"/><rect x="620" y="50" width="90" height="50" rx="4"/></g>
+  <rect x="150" y="30" width="140" height="90" rx="4" fill="#FCFAF7" stroke="#C9A96E" stroke-width="2"/>
+  <g text-anchor="middle" fill="#263444"><text x="60" y="80">Your code</text><text x="385" y="80">Go scheduler</text><text x="530" y="80">OS threads</text><text x="665" y="80">CPU cores</text></g>
+  <g text-anchor="middle" fill="#5B4630"><text x="220" y="70" font-weight="600">Goroutines</text><text x="220" y="92" font-size="13">thousands</text></g>
+  <g stroke="#3767A8" stroke-width="1.6" marker-end="url(#m1)"><path d="M110 75H148"/><path d="M290 75H328"/><path d="M440 75H478"/><path d="M580 75H618"/></g>
+</svg>
+</figure>
+
+<!-- 1 -->
+<section>
+  <div class="sh" style="--c:var(--blue)"><span class="ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>Scenario</div>
+  <h2>A checkout that asks five carriers for a price</h2>
+  <p><b>PackPal</b> is an online store. At checkout, its Go server asks five shipping companies how much they charge for the delivery. The companies and the numbers were made up for the lesson.</p>
+  <table>
+    <tr><th>Carrier</th><th>Time to answer</th><th>Price</th></tr>
+    <tr><td>Albatross</td><td class="num">200 ms</td><td class="num">$18.90</td></tr>
+    <tr><td>Bison</td><td class="num">300 ms</td><td class="num">$14.50</td></tr>
+    <tr><td>Cheetah</td><td class="num">150 ms</td><td class="num">$29.90</td></tr>
+    <tr><td>Donkey</td><td class="num">400 ms</td><td class="num">$9.90</td></tr>
+    <tr><td>Eagle</td><td class="num">250 ms</td><td class="num">$21.00</td></tr>
+  </table>
+  <p>The first version of the code asks one after the other:</p>
+<pre>prices := <span class="k">make</span>([]int, len(carriers))
+<span class="k">for</span> i, c := <span class="k">range</span> carriers {
+	prices[i] = ask(c) <span class="c">// price in cents</span>
+}</pre>
+</section>
+
+<!-- 2 -->
+<section>
+  <div class="sh" style="--c:var(--bad)"><span class="ic"><svg viewBox="0 0 24 24"><path d="M12 3 2 21h20L12 3z"/><path d="M12 10v4M12 17.5v.01"/></svg></span>What breaks</div>
+  <h2>The shopper waits for the sum of all five</h2>
+<figure aria-label="One after the other: the five calls take 1,300 ms in total">
+<svg viewBox="0 0 720 190" font-family="Onest, system-ui, sans-serif" font-size="13">
+  <g fill="#263444"><text x="10" y="29">Albatross</text><text x="10" y="59">Bison</text><text x="10" y="89">Cheetah</text><text x="10" y="119">Donkey</text><text x="10" y="149">Eagle</text></g>
+  <g fill="#3767A8"><rect x="90" y="14" width="84" height="22" rx="4"/><rect x="174" y="44" width="126" height="22" rx="4"/><rect x="300" y="74" width="63" height="22" rx="4"/><rect x="363" y="104" width="168" height="22" rx="4"/><rect x="531" y="134" width="105" height="22" rx="4"/></g>
+  <g fill="#fff" text-anchor="middle"><text x="132" y="30">200</text><text x="237" y="60">300</text><text x="331" y="90">150</text><text x="447" y="120">400</text><text x="583" y="150">250</text></g>
+  <path d="M636 10V165" stroke="#B83A31" stroke-width="1.6" stroke-dasharray="4 4"/>
+  <text x="636" y="182" text-anchor="middle" fill="#B83A31" font-weight="600">1,300 ms</text>
+</svg>
+</figure>
+  <p>Bison’s price has nothing to do with Albatross’s, yet Bison only gets the question after Albatross has answered. Every new carrier makes the checkout slower.</p>
+</section>
+
+<!-- 3 -->
+<section>
+  <div class="sh" style="--c:var(--amber)"><span class="ic"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg></span>Why it breaks</div>
+  <h2>The code stands still while the network works</h2>
+  <p>A function call only moves on to the next line when it returns. For 1,300 ms the server computes almost nothing: it sits waiting for answers.</p>
+  <p>The classic way out is to give each call its own <b>operating system thread</b>, so they all wait at the same time. That works for one shopper. At <span class="mono">2,000</span> checkouts per second it gets expensive:</p>
+  <ul class="fix">
+    <li><b>There are too many of them.</b> Each checkout adds up to 1.3 s of waiting, so <span class="mono">2,000 × 1.3 = 2,600</span> threads would be waiting at any moment.</li>
+    <li><b>Each one is heavy.</b> In a test on Linux, starting and finishing a thread took about 64 µs, and each one reserved 8 MB of address space for its stack.</li>
+  </ul>
+  <p>PackPal needs something that waits like a thread and costs much less.</p>
+</section>
+
+<!-- 4 -->
+<section>
+  <div class="sh" style="--c:var(--purple)"><span class="ic"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h10M4 17h6"/></svg></span>The name</div>
+  <h2>Goroutine</h2>
+  <p>A <b>goroutine</b> is a function that runs at the same time as the rest of the program, managed by Go instead of the operating system. You start one by writing <code>go</code> before a call. It begins with a stack of only 2 KB, so a program can have <a href="https://go.dev/doc/faq#goroutines">hundreds of thousands</a> of them.</p>
+  <div class="key">
+    <b>Key idea</b>
+    <p>When a goroutine waits for the network, its thread goes off to run another goroutine. Waiting no longer holds a thread, so a few threads are enough for thousands of waits.</p>
+  </div>
+</section>
+
+<!-- 5 -->
+<section>
+  <div class="sh" style="--c:var(--green)"><span class="ic"><svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg></span>How to fix it</div>
+  <h2>One goroutine per carrier</h2>
+<pre>prices := <span class="k">make</span>([]int, len(carriers))
+<span class="k">var</span> wg sync.WaitGroup
+<span class="k">for</span> i, c := <span class="k">range</span> carriers {
+	wg.Go(<span class="k">func</span>() { <span class="c">// starts a goroutine</span>
+		prices[i] = ask(c)
+	})
+}
+wg.Wait() <span class="c">// until all five finish</span></pre>
+<figure aria-label="With goroutines: the five calls start together and the last one ends at 400 ms">
+<svg viewBox="0 0 720 190" font-family="Onest, system-ui, sans-serif" font-size="13">
+  <g fill="#263444"><text x="10" y="29">Albatross</text><text x="10" y="59">Bison</text><text x="10" y="89">Cheetah</text><text x="10" y="119">Donkey</text><text x="10" y="149">Eagle</text></g>
+  <g fill="#3767A8"><rect x="90" y="14" width="84" height="22" rx="4"/><rect x="90" y="44" width="126" height="22" rx="4"/><rect x="90" y="74" width="63" height="22" rx="4"/><rect x="90" y="104" width="168" height="22" rx="4"/><rect x="90" y="134" width="105" height="22" rx="4"/></g>
+  <g fill="#fff" text-anchor="middle"><text x="132" y="30">200</text><text x="153" y="60">300</text><text x="121" y="90">150</text><text x="174" y="120">400</text><text x="142" y="150">250</text></g>
+  <path d="M258 10V165" stroke="#2F8A5B" stroke-width="1.6" stroke-dasharray="4 4"/><text x="258" y="182" text-anchor="middle" fill="#2F8A5B" font-weight="600">400 ms</text>
+  <path d="M636 10V165" stroke="#CBD3DB" stroke-width="1.6" stroke-dasharray="4 4"/><text x="636" y="182" text-anchor="middle" fill="#677A8E">1,300 ms before</text>
+</svg>
+</figure>
+  <p>Running both versions gives the same five prices, in <span class="bad">1.3 s</span> and in <span class="ok">400 ms</span>. The shopper now waits only for the slowest carrier. Each part removes one piece of the problem:</p>
+  <ul class="fix">
+    <li><b>One goroutine per call</b><span class="rm">Fixes: each carrier had to wait for the previous one.</span></li>
+    <li><b>The Go scheduler</b><span class="rm">Fixes: 2,600 waits needed 2,600 threads.</span></li>
+    <li><b><code>sync.WaitGroup</code></b><span class="rm">Fixes: without <code>Wait</code>, the function would return before the prices arrive.</span></li>
+    <li><b>One slot of <code>prices</code> per goroutine</b><span class="rm">Fixes: two goroutines never write to the same place.</span></li>
+  </ul>
+</section>
+
+<!-- DEEP DIVE -->
+<section>
+  <div class="sh" style="--c:var(--blue)"><span class="ic"><svg viewBox="0 0 24 24"><path d="m8 8-4 4 4 4M16 8l4 4-4 4M13.5 5l-3 14"/></svg></span>Under the hood</div>
+  <h2>The checkout in production</h2>
+
+  <h3>Mechanism: G, M and P</h3>
+  <p>The scheduler is part of every Go program. It <a href="https://github.com/golang/go/blob/go1.27.4/src/runtime/HACKING.md">works with three things</a>:</p>
+  <ul>
+    <li><b>G</b> is a goroutine: its stack and the point where it stopped.</li>
+    <li><b>M</b> is an operating system thread.</li>
+    <li><b>P</b> is a permit to run Go code, with its own queue of goroutines. There are <code>GOMAXPROCS</code> permits, normally one per CPU core.</li>
+  </ul>
+  <p>An M needs a P to run a G. So with 8 cores, at most 8 goroutines run at the same instant, and the rest wait in a queue or for an answer.</p>
+<figure aria-label="P1 runs the checkout and has three goroutines in its queue; P2 is idle and steals from that queue; Donkey and Eagle wait in the network poller without using a thread">
+<svg viewBox="0 0 720 290" font-family="Onest, system-ui, sans-serif" font-size="13">
+  <defs>
+    <marker id="b2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#3767A8"/></marker>
+    <marker id="s2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#C9A96E"/></marker>
+  </defs>
+  <g fill="#F5F7F9" stroke="#CBD3DB"><rect x="10" y="10" width="350" height="125" rx="4"/><rect x="490" y="10" width="220" height="125" rx="4"/></g>
+  <g fill="#263444" font-weight="600"><text x="24" y="33">P1 on thread M1</text><text x="504" y="33">P2 on thread M2</text></g>
+  <g fill="#677A8E"><text x="24" y="64">running</text><text x="24" y="109">queue</text><text x="504" y="64">running</text><text x="504" y="109">queue</text></g>
+  <rect x="85" y="46" width="85" height="28" rx="4" fill="#3767A8"/><text x="127" y="65" text-anchor="middle" fill="#fff">checkout</text>
+  <g fill="#fff" stroke="#3767A8"><rect x="85" y="91" width="85" height="28" rx="4"/><rect x="176" y="91" width="85" height="28" rx="4"/><rect x="267" y="91" width="85" height="28" rx="4"/></g>
+  <g text-anchor="middle" fill="#3767A8"><text x="127" y="110">Albatross</text><text x="218" y="110">Bison</text><text x="309" y="110">Cheetah</text></g>
+  <g fill="#677A8E"><text x="565" y="64">nothing</text><text x="565" y="109">empty</text></g>
+  <path d="M360 105H488" stroke="#3767A8" stroke-width="1.6" marker-end="url(#b2)"/><text x="424" y="96" text-anchor="middle" fill="#3767A8">steals half</text>
+  <rect x="10" y="205" width="700" height="72" rx="4" fill="#FCFAF7" stroke="#C9A96E"/>
+  <text x="24" y="246" fill="#5B4630" font-weight="600">Network poller</text>
+  <g fill="#fff" stroke="#C9A96E"><rect x="150" y="227" width="85" height="28" rx="4"/><rect x="241" y="227" width="85" height="28" rx="4"/></g>
+  <g text-anchor="middle" fill="#5B4630"><text x="192" y="246">Donkey</text><text x="283" y="246">Eagle</text></g>
+  <text x="696" y="246" text-anchor="end" fill="#5B4630">waiting, no thread in use</text>
+  <path d="M192 135V203" stroke="#3767A8" stroke-width="1.6" marker-end="url(#b2)"/><text x="182" y="174" text-anchor="end" fill="#3767A8">request sent</text>
+  <path d="M283 205V137" stroke="#C9A96E" stroke-width="1.6" marker-end="url(#s2)"/><text x="293" y="174" fill="#5B4630">answer arrived</text>
+</svg>
+</figure>
+  <p>This is the life of Donkey’s goroutine:</p>
+  <ol>
+    <li><code>wg.Go</code> creates the G and puts it in the queue of the current P. That queue holds 256; when it is full, half of it moves to a global queue.</li>
+    <li>A thread picks it up. It runs for a moment, sends the request and has nothing left to do but wait.</li>
+    <li>Go parks the G and hands the connection to the <b>network poller</b>, which watches all of them using the operating system (epoll, on Linux). The thread picks another G.</li>
+    <li>400 ms later, the answer arrives. The G goes back to a queue and continues where it stopped, maybe on another thread.</li>
+  </ol>
+  <p>Whenever a thread is free, it looks for work in this order. This is pseudocode, condensed from <a href="https://github.com/golang/go/blob/go1.27.4/src/runtime/proc.go#L3404"><code>findRunnable</code></a>:</p>
+<pre><span class="c">// pseudocode</span>
+every 61st time: try the global queue first <span class="c">// so it never starves</span>
+1. my P's queue
+2. the global queue
+3. the network poller <span class="c">// whose answer arrived?</span>
+4. steal half of another P's queue
+5. nothing found: the thread sleeps</pre>
+  <p>Two situations need outside help, from a background thread called <code>sysmon</code>:</p>
+  <ul>
+    <li><b>A goroutine that never stops computing.</b> After 10 ms, <code>sysmon</code> asks it to make way. In a test with a single P and an infinite loop, the main goroutine ran again after <span class="mono">10.6 ms</span>.</li>
+    <li><b>A system call that blocks</b>, such as a slow file read. There the thread really is stuck. <code>sysmon</code> takes its P and gives it to another thread, so the other goroutines go on.</li>
+  </ul>
+  <p>The 2 KB stack is not a limit either. When it fills up, Go <a href="https://github.com/golang/go/blob/go1.27.4/src/runtime/stack.go#L1177">copies it to one twice as big</a>, up to 1 GB.</p>
+
+  <h3>Failure: the goroutine that never ends</h3>
+  <p>Donkey is slow, so PackPal decides to give up on it after 350 ms. This code looks right:</p>
+<pre>ch := <span class="k">make</span>(chan int)
+<span class="k">go</span> <span class="k">func</span>() { ch &lt;- ask(donkey) }()
+
+<span class="k">select</span> {
+<span class="k">case</span> p := &lt;-ch:
+	<span class="k">return</span> p, <span class="k">nil</span>
+<span class="k">case</span> &lt;-ctx.Done(): <span class="c">// 350 ms passed</span>
+	<span class="k">return</span> 0, ctx.Err()
+}</pre>
+  <p>At 350 ms the function returns. At 400 ms Donkey answers, and the goroutine tries to send the price on <code>ch</code>. Nobody is listening anymore, so it waits forever. This is a <b>goroutine leak</b>. After 1,000 calls in a test, <span class="bad">1,000</span> goroutines were left over.</p>
+  <p>The smallest fix is <code>make(chan int, 1)</code>: the channel gets room for one value, so the goroutine drops off the price and ends. In the same test, <span class="ok">0</span> were left.</p>
+
+  <h3>Failure: panics, races and lost work</h3>
+  <ul>
+    <li><b>A panic takes everything down.</b> If one carrier’s goroutine panics and doesn’t recover, the whole server exits. A <code>recover</code> in the function that started it does not help: it only works <a href="https://go.dev/ref/spec#Handling_panics">inside the same goroutine</a>.</li>
+    <li><b>Two goroutines, one variable.</b> In a test, 1,000 goroutines each added 1 to the same counter 100 times. The result was <span class="bad">98,540</span>, not 100,000. Use a <code>sync.Mutex</code>, or give each goroutine its own slot, as <code>prices</code> does.</li>
+    <li><b>The program ends first.</b> When <code>main</code> returns, the program exits <a href="https://go.dev/ref/spec#Program_execution">without waiting</a> for the other goroutines.</li>
+    <li><b>The carrier hangs.</b> With no deadline, 2,000 checkouts per second leave 120,000 goroutines stuck after one minute. With a 350 ms deadline, there are never more than about 700.</li>
+  </ul>
+  <p><b>What Go guarantees:</b> what you wrote before the <code>go</code> statement is visible inside the goroutine, and what the goroutine wrote is visible after <code>wg.Wait()</code>. <b>What it doesn’t:</b> the order they run in, or that they ever finish.</p>
+
+  <h3>Cost: 3 KB and half a microsecond</h3>
+  <div class="tw" tabindex="0" role="region" aria-label="Cost of a thread and of a goroutine">
+  <table>
+    <thead><tr><th></th><th>Thread</th><th>Goroutine</th></tr></thead>
+    <tbody>
+    <tr><th>Start, finish and wait for one</th><td class="num">64 µs</td><td class="num ok">0.43 µs</td></tr>
+    <tr><th>Initial stack</th><td class="num">8 MB reserved</td><td class="num ok">2 KB</td></tr>
+    <tr><th>PackPal’s 10,000 calls per second</th><td class="num">640 ms of every second</td><td class="num ok">4.3 ms of every second</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p>The times come from a shared test machine (<a href="https://godbolt.org">Compiler Explorer</a>), so trust the difference and not the exact values. The 8 MB are only reserved: a thread uses real memory as its stack grows.</p>
+  <p>In another test, 10,000 waiting goroutines used about 3 KB each, in total, on <span class="mono">9</span> threads. PackPal’s 2,600 waits would take <span class="mono">8 MB</span>. A real call takes more, because of the stack’s growth and the HTTP buffers.</p>
+
+  <h3>Alternatives: other ways to wait</h3>
+  <div class="tw" tabindex="0" role="region" aria-label="Alternatives to goroutines">
+  <table>
+    <thead><tr><th>Option</th><th>How it waits</th><th>Choose it when</th></tr></thead>
+    <tbody>
+    <tr><th>Plain sequential code</th><td>One thing at a time</td><td>Each step needs the previous result, or the total is already fast enough.</td></tr>
+    <tr><th>OS threads</th><td>One thread per wait</td><td>There are few tasks, or the language has nothing lighter.</td></tr>
+    <tr><th><a href="https://nodejs.org/en/learn/asynchronous-work/dont-block-the-event-loop">Event loop</a> (Node.js)</th><td>One thread runs callbacks as answers arrive</td><td>The work is nearly all network, and the team already writes JavaScript. A long calculation stops everyone.</td></tr>
+    <tr><th><a href="https://tokio.rs/tokio/tutorial/spawning">Async tasks</a> (Rust, Tokio)</th><td>Tasks give up the thread at each <code>await</code></td><td>Memory is the limit: a task starts at 64 bytes. In exchange, functions have to be <code>async</code>.</td></tr>
+    <tr><th><a href="https://openjdk.org/jeps/444">Virtual threads</a> (Java 21+)</th><td>Same idea as goroutines</td><td>The system is already in Java and has many blocking calls.</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <h3>Tools: what people use with goroutines</h3>
+  <p>The numbers are Go modules that import each package, from <a href="https://pkg.go.dev/golang.org/x/sync/errgroup">pkg.go.dev</a> in December 2026. Packages used mostly in tests show GitHub stars instead.</p>
+  <div class="tw" tabindex="0" role="region" aria-label="Tools for working with goroutines">
+  <table>
+    <thead><tr><th>Role</th><th>Tool</th><th>What it does</th><th>Use</th></tr></thead>
+    <tbody>
+    <tr><th rowspan="2">Wait</th><td><code>sync</code></td><td><code>WaitGroup</code> waits for a group; <code>Mutex</code> protects shared data.</td><td class="num">506,719</td></tr>
+    <tr><td><code>x/sync/errgroup</code></td><td>Waits and returns the first error. <code>WithContext</code> also cancels the rest.</td><td class="num">23,499</td></tr>
+    <tr><th>Stop</th><td><code>context</code></td><td>Carries deadlines and cancellation to every goroutine.</td><td class="num">523,256</td></tr>
+    <tr><th rowspan="2">Limit</th><td><code>x/sync/semaphore</code></td><td>Caps how many run at the same time.</td><td class="num">4,755</td></tr>
+    <tr><td><code>panjf2000/ants</code></td><td>Pool that reuses goroutines.</td><td class="num">1,302</td></tr>
+    <tr><th rowspan="2">Inspect</th><td><code>net/http/pprof</code></td><td>Shows where each goroutine is stopped, in a live server.</td><td class="num">31,598</td></tr>
+    <tr><td><code>runtime/trace</code></td><td>Records what the scheduler did over time.</td><td class="num">4,515</td></tr>
+    <tr><th rowspan="2">Test</th><td><code>uber-go/goleak</code></td><td>Fails the test that leaks goroutines.</td><td class="num">5,319 ★</td></tr>
+    <tr><td><code>go test -race</code></td><td>Finds races that happen during the test.</td><td>comes with Go</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <h3>Production: deadline, limit and recover</h3>
+  <p>This is the version PackPal ships. Run against a local HTTP server playing the five carriers, it returned four prices in 350 ms and logged that Donkey ran out of time:</p>
+<pre><span class="k">var</span> slots = <span class="k">make</span>(chan struct{}, 3000) <span class="c">// carrier calls allowed at once</span>
+
+<span class="k">func</span> quotes(ctx context.Context) []int {
+	ctx, cancel := context.WithTimeout(ctx, 350*time.Millisecond)
+	<span class="k">defer</span> cancel()
+
+	prices := <span class="k">make</span>([]int, len(carriers)) <span class="c">// 0 = no quote</span>
+	<span class="k">var</span> wg sync.WaitGroup
+	<span class="k">for</span> i, c := <span class="k">range</span> carriers {
+		wg.Go(<span class="k">func</span>() {
+			<span class="k">defer</span> <span class="k">func</span>() {
+				<span class="k">if</span> r := recover(); r != <span class="k">nil</span> {
+					log.Printf(<span class="s">"%s: panic: %v"</span>, c.Name, r)
+				}
+			}()
+			<span class="k">select</span> {
+			<span class="k">case</span> slots &lt;- struct{}{}: <span class="c">// take a slot</span>
+				<span class="k">defer</span> <span class="k">func</span>() { &lt;-slots }()
+			<span class="k">case</span> &lt;-ctx.Done(): <span class="c">// no slot in time</span>
+				<span class="k">return</span>
+			}
+			p, err := ask(ctx, c)
+			<span class="k">if</span> err != <span class="k">nil</span> {
+				log.Printf(<span class="s">"%s: %v"</span>, c.Name, err)
+				<span class="k">return</span>
+			}
+			prices[i] = p
+		})
+	}
+	wg.Wait()
+	<span class="k">return</span> prices
+}</pre>
+  <ul>
+    <li><b>Deadline:</b> set one on every call that leaves the server. Go’s default HTTP client <a href="https://pkg.go.dev/net/http#Client">has none</a>.</li>
+    <li><b>Limit:</b> the normal load is 2,000 checkouts × 1.25 s of waiting, or 2,500 calls at once. 3,000 slots leave some room.</li>
+    <li><b><code>GOMAXPROCS</code>:</b> leave the default. Since Go 1.25 it <a href="https://go.dev/blog/container-aware-gomaxprocs">respects the container’s CPU limit</a>. Before that, a 2-CPU container on a 32-core machine got 32, and the system kept pausing it.</li>
+    <li><b>Monitor</b> two <a href="https://pkg.go.dev/runtime/metrics">runtime metrics</a>. <code>/sched/goroutines:goroutines</code> should go up and down with traffic; if it only goes up, there is a leak. <code>/sched/latencies:seconds</code> is how long ready goroutines wait for a thread; if it grows, CPU is short.</li>
+    <li><b>Find the leak:</b> since Go 1.27, <a href="https://go.dev/blog/goroutine-leak-profiles"><code>/debug/pprof/goroutineleak</code></a> points to the exact line. It found all 1,000 of Donkey’s.</li>
+  </ul>
+  <p>Leaks are the mistake to look for first. <a href="https://arxiv.org/abs/2312.12002">Uber found 857</a> in its existing code, in a base of 75 million lines. Fixing one of them cut a service’s memory by 9.2 times.</p>
+</section>
+
+<!-- FAQ -->
+<section>
+  <div class="sh" style="--c:var(--amber)"><span class="ic"><svg viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-8 8H4l2-3a8 8 0 1 1 15-5z"/></svg></span>FAQ</div>
+  <dl class="faq">
+    <div><dt>What is the difference between a goroutine and a thread?</dt><dd>A thread is managed by the operating system; a goroutine is managed by Go, which runs many of them on a few threads. That is why a goroutine starts with 2 KB of stack and can wait without holding a thread. See the <a href="https://go.dev/doc/faq#goroutines">Go FAQ</a>.</dd></div>
+    <div><dt>How does the Go scheduler work?</dt><dd>It matches goroutines (G) with threads (M) through a fixed number of permits (P), each with its own queue. A P with nothing to do steals half of another’s queue. The <a href="https://go.dev/s/go11sched">2012 design document</a> explains why: before that, a single lock held everyone back.</dd></div>
+    <div><dt>How do I limit how many goroutines run at once?</dt><dd>With a semaphore, such as the <code>slots</code> channel above, or with <a href="https://pkg.go.dev/golang.org/x/sync/errgroup#Group.SetLimit"><code>errgroup.SetLimit</code></a>. A worker pool, with a fixed number of goroutines reading from a channel, fits when work keeps arriving. The limit exists to protect what they use, such as a database or a carrier.</dd></div>
+    <div><dt>What is a goroutine leak and how do I avoid it?</dt><dd>It is a goroutine that waits for something that will never happen. Before writing <code>go</code>, know what makes it end: a deadline, a cancellation or a channel with room for the result. The <a href="https://go.dev/blog/goroutine-leak-profiles">Go blog</a> shows the common cases.</dd></div>
+    <div><dt>How do I stop a goroutine?</dt><dd>You can’t stop it from the outside, only ask. Cancel its <code>context</code>, and it has to watch <code>ctx.Done()</code> and return. Functions that take a context, such as HTTP calls, already do it. See <a href="https://go.dev/blog/context">Go Concurrency Patterns: Context</a>.</dd></div>
+    <div><dt>What does a WaitGroup do?</dt><dd>It waits until a group of goroutines finishes. Since Go 1.25, <a href="https://pkg.go.dev/sync#WaitGroup.Go"><code>wg.Go(f)</code></a> replaces the old trio of <code>Add(1)</code>, <code>go</code> and <code>defer Done()</code>. It doesn’t carry errors; for that, use <code>errgroup</code>.</dd></div>
+    <div><dt>Is concurrency the same as parallelism?</dt><dd>No. Concurrency is dealing with many things at once; parallelism is <a href="https://go.dev/blog/waza-talk">doing</a> many things at once. PackPal’s five calls would also take about 400 ms on a single core, because they only wait. Heavy calculations only get faster with more cores.</dd></div>
+    <div><dt>What happens if a goroutine panics?</dt><dd>The whole program exits, unless that same goroutine recovers. <a href="https://pkg.go.dev/net/http#Handler">net/http</a> recovers panics in the goroutine that runs your handler, but not in the ones your handler starts.</dd></div>
+    <div><dt>Can I use the loop variable inside a goroutine?</dt><dd>Yes, since <a href="https://go.dev/doc/go1.22#language">Go 1.22</a>, where each turn of the loop has its own variable. Before, all goroutines shared the same one and could all see the last carrier. A module whose <code>go.mod</code> says 1.21 or less keeps the old behavior.</dd></div>
+  </dl>
+</section>
+
+<!-- TERMS -->
+<section>
+  <div class="sh" style="--c:var(--purple)"><span class="ic"><svg viewBox="0 0 24 24"><path d="M4 19V5a2 2 0 0 1 2-2h12v16H6a2 2 0 0 0-2 2z"/></svg></span>Terms</div>
+  <dl class="terms">
+    <div><dt>Goroutine</dt><dd>A function running at the same time as others, managed by Go. <span class="avoid">Avoid: “thread”, which belongs to the operating system.</span></dd></div>
+    <div><dt>Thread</dt><dd>The unit of execution that the operating system puts on a CPU core.</dd></div>
+    <div><dt>Scheduler</dt><dd>The part of Go that decides which goroutine runs on which thread.</dd></div>
+    <div><dt>G, M, P</dt><dd>The scheduler’s names for a goroutine, a thread and a permit to run Go code. <span class="avoid">Avoid: calling P a “processor core”.</span></dd></div>
+    <div><dt>GOMAXPROCS</dt><dd>The number of Ps, which is how many goroutines can run at the same instant. <span class="avoid">Avoid: “thread limit”; there can be more threads than that.</span></dd></div>
+    <div><dt>Work stealing</dt><dd>When an idle P takes half of the goroutines waiting in another P’s queue.</dd></div>
+    <div><dt>Network poller</dt><dd>The part of Go that watches open connections and wakes the goroutine whose answer arrived.</dd></div>
+    <div><dt>Preemption</dt><dd>Interrupting a running goroutine so that another one can run.</dd></div>
+    <div><dt>Stack</dt><dd>The memory that holds a function’s local variables and the calls in progress.</dd></div>
+    <div><dt>System call</dt><dd>A request to the operating system, such as reading a file.</dd></div>
+    <div><dt>WaitGroup</dt><dd>A counter that lets you wait for a group of goroutines to finish.</dd></div>
+    <div><dt>Channel</dt><dd>A typed pipe through which one goroutine sends values to another.</dd></div>
+    <div><dt>Context</dt><dd>A value that carries a deadline and a cancellation signal from call to call.</dd></div>
+    <div><dt>Goroutine leak</dt><dd>A goroutine that waits forever and never frees its memory. <span class="avoid">Avoid: “memory leak”, which is only the consequence.</span></dd></div>
+    <div><dt>Panic</dt><dd>A serious error that ends the program if its goroutine doesn’t recover.</dd></div>
+    <div><dt>Data race</dt><dd>Two goroutines using the same variable without coordination, at least one of them writing.</dd></div>
+    <div><dt>Semaphore</dt><dd>A fixed number of slots: whoever has no slot waits.</dd></div>
+    <div><dt>Concurrency</dt><dd>Having several tasks in progress, even if only one runs at each instant. <span class="avoid">Avoid: “parallelism”, which is running at the same instant.</span></dd></div>
+  </dl>
+</section>
+
+<!-- CHECK -->
+<section>
+  <div class="sh" style="--c:var(--teal)"><span class="ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6M12 16.5v.01"/></svg></span>Check</div>
+
+  <div class="q">
+    <p class="qt">1. A photo app resizes 1,000 photos. Each one takes 100 ms of pure calculation. With 1,000 goroutines on 8 cores, how long does it take?</p>
+    <button class="opt" data-ok="0">About 100 ms</button>
+    <button class="opt" data-ok="1">About 12.5 s</button>
+    <button class="opt" data-ok="0">About 100 s</button>
+    <p class="why">Only 8 goroutines run at the same instant: 1,000 × 0.1 s ÷ 8 = 12.5 s. Goroutines make waiting cheap, but they don’t create CPU.</p>
+  </div>
+
+  <div class="q">
+    <p class="qt">2. A command-line program ends with <code>go sendReport()</code> as the last line of <code>main</code>. What happens to the report?</p>
+    <button class="opt" data-ok="0">It is sent, and then the program ends</button>
+    <button class="opt" data-ok="1">It is probably never sent</button>
+    <button class="opt" data-ok="0">The program doesn’t compile</button>
+    <p class="why">The program exits when <code>main</code> returns, without waiting for other goroutines. It needs a <code>WaitGroup</code>, or a plain call without <code>go</code>.</p>
+  </div>
+
+  <div class="q">
+    <p class="qt">3. A search asks 3 servers at once and uses the first answer. Each goroutine sends its answer on the same channel, created with <code>make(chan string)</code>. How many goroutines leak per search?</p>
+    <button class="opt" data-ok="0">0</button>
+    <button class="opt" data-ok="1">2</button>
+    <button class="opt" data-ok="0">3</button>
+    <p class="why">Only the first answer is received. The other two goroutines wait forever to send theirs. With <code>make(chan string, 3)</code>, every answer has room and all three end.</p>
+  </div>
+
+  <div class="q">
+    <p class="qt">4. An HTTP handler starts a goroutine to save statistics, and that goroutine panics. What happens?</p>
+    <button class="opt" data-ok="0">Only that request fails, because net/http recovers panics</button>
+    <button class="opt" data-ok="0">Nothing, the goroutine just disappears</button>
+    <button class="opt" data-ok="1">The whole server goes down</button>
+    <p class="why">net/http only recovers panics in the goroutine that runs the handler. The new one needs its own <code>recover</code>.</p>
+  </div>
+
+  <div class="q">
+    <p class="qt">5. With <code>GOMAXPROCS=4</code>, four goroutines are stuck in slow disk reads that take 5 s. A fifth one is ready to run. What happens to it?</p>
+    <button class="opt" data-ok="0">It waits up to 5 s for a thread</button>
+    <button class="opt" data-ok="1">It runs almost right away, on another thread</button>
+    <p class="why">The four threads are stuck, but <code>sysmon</code> takes their Ps and hands them to other threads. <code>GOMAXPROCS</code> limits who is running Go code, not who is stuck in a system call.</p>
+  </div>
+
+  <div class="q">
+    <p class="qt">6. At night traffic falls to almost zero, but the number of goroutines stays at 80,000, a little higher than the night before. What do you do first?</p>
+    <button class="opt" data-ok="0">Increase <code>GOMAXPROCS</code></button>
+    <button class="opt" data-ok="0">Add a pool to reuse goroutines</button>
+    <button class="opt" data-ok="1">Open the goroutine leak profile to see where they are stopped</button>
+    <p class="why">The number should fall with the traffic. If it doesn’t, goroutines are waiting for something that never comes, and the profile points to the line.</p>
+  </div>
+</section>
+
+<!-- SOURCES -->
+<section>
+  <div class="sh" style="--c:var(--sandc)"><span class="ic"><svg viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1"/><path d="M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"/></svg></span>Sources</div>
+  <ol class="src">
+    <li><a href="https://go.dev/blog/goroutine-leak-profiles">Goroutine Leak Profiles</a>, The Go Blog (September 2026). Real leaks, how to fix them and how Go finds them.<span class="next">Read next</span></li>
+    <li><a href="https://go.dev/doc/effective_go#goroutines">Effective Go: Goroutines</a> and the <a href="https://go.dev/doc/faq#goroutines">Go FAQ</a>. The definition and the reason they exist.</li>
+    <li><a href="https://github.com/golang/go/blob/go1.27.4/src/runtime/proc.go">runtime/proc.go</a>, Go 1.27.4. The scheduler’s source code, with long comments.</li>
+    <li><a href="https://go.dev/s/go11sched">Scalable Go Scheduler Design Doc</a>, Dmitry Vyukov (2012). Why P exists.</li>
+    <li><a href="https://go.dev/ref/mem">The Go Memory Model</a>. When one goroutine sees what another wrote.</li>
+    <li><a href="https://arxiv.org/abs/2312.12002">Unveiling and Vanquishing Goroutine Leaks in Enterprise Microservices</a>, Uber (2023). Leaks in 75 million lines of Go.</li>
+  </ol>
+</section>
+
+</main>
+<script>
+  // Check
+  document.querySelectorAll('.q').forEach(q => {
+    q.querySelectorAll('.opt').forEach(b => b.addEventListener('click', () => {
+      q.querySelectorAll('.opt').forEach(o => o.classList.remove('right','wrong'));
+      b.classList.add(b.dataset.ok === '1' ? 'right' : 'wrong');
+      q.querySelector('.opt[data-ok="1"]').classList.add('right');
+      q.classList.add('done');
+    }));
+  });
+</script>
+</body>
+</html>
