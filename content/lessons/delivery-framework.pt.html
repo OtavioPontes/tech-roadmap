@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Delivery framework: um design completo em 35 minutos</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&family=Oxanium:wght@600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    color-scheme: light;
+    --bg:#FFFFFF; --subtle:#F5F7F9;
+    --ink:#1B2632; --body:#263444; --muted:#4A5D72; --faint:#677A8E;
+    --line:#E3E8ED; --line2:#CBD3DB;
+    --sand-bg:#FCFAF7; --sand-bd:#E6D5C1; --sand-tx:#5B4630;
+    --terms:#5A4BD1; --terms-bg:#ECEAFB;
+    --ok:#2F8A5B; --ok-bg:#E3F3EA; --bad:#B83A31; --bad-bg:#FBE6E3;
+    --focus:#3767A8;
+    --blue:#3767A8; --amber:#946108; --purple:#5A4BD1; --green:#2F8A5B; --teal:#0E7C86; --sandc:#8A6A3F;
+    --r:4px;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--body);font:16px/1.65 Onest,system-ui,-apple-system,"Segoe UI",sans-serif}
+  main{max-width:760px;margin:0 auto;padding:48px 16px 80px}
+  h1,h2{color:var(--ink);letter-spacing:-0.03em;text-wrap:balance;margin:0}
+  h1{font-weight:700;font-size:clamp(24px,3.4vw,30px);line-height:1.2}
+  h2{font-weight:600;font-size:20px;line-height:1.3;margin:6px 0 12px}
+  .promise{color:var(--muted);margin:10px 0 28px;font-size:17px}
+  section{margin-top:44px}
+  .sh{display:flex;align-items:center;gap:10px;font:600 12px/1 Oxanium,system-ui,sans-serif;text-transform:uppercase;letter-spacing:.08em;color:var(--c)}
+  .ic{width:26px;height:26px;border-radius:var(--r);display:grid;place-items:center;background:color-mix(in srgb,var(--c) 12%,var(--bg))}
+  .ic svg{width:16px;height:16px;stroke:var(--c);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  h3{font-weight:600;font-size:17px;line-height:1.35;color:var(--ink);letter-spacing:-0.015em;margin:32px 0 10px}
+  p{margin:0 0 14px}
+  ul,ol{padding-left:20px;margin:0 0 16px}
+  li{margin-bottom:8px}
+  .tw{overflow-x:auto;margin:8px 0 18px}
+  .tw table{min-width:640px;margin:0}
+  code,.mono{font-family:"JetBrains Mono",ui-monospace,Consolas,monospace;font-size:.9em;font-variant-numeric:tabular-nums;font-variant-ligatures:none}
+  :not(pre)>code{background:var(--subtle);border:1px solid var(--line);border-radius:var(--r);padding:1px 5px;color:var(--ink);white-space:nowrap}
+  pre{background:#0F161E;color:#D9DFE5;border-radius:var(--r);padding:14px 16px;overflow-x:auto;font:13.5px/1.6 "JetBrains Mono",ui-monospace,Consolas,monospace;font-variant-ligatures:none;margin:0 0 16px}
+  pre .k{color:#8FB4E3} pre .s{color:#E2C58F} pre .e{color:#F0A39C} pre .c{color:#7E8C9A}
+  figure{margin:16px 0 20px;border:1px solid var(--line);border-radius:var(--r);padding:12px;background:var(--bg)}
+  figure svg{display:block;width:100%;height:auto}
+  .key{background:var(--sand-bg);border:1px solid var(--sand-bd);border-radius:var(--r);padding:16px 18px;margin:20px 0}
+  .key b{display:block;color:var(--sand-tx);font-weight:600;margin-bottom:4px}
+  .key p{margin:0;color:var(--sand-tx)}
+  table{border-collapse:collapse;width:100%;margin:8px 0 18px;font-size:14.5px}
+  th,td{border:1px solid var(--line);padding:7px 10px;text-align:left;vertical-align:top}
+  th{background:var(--subtle);color:var(--ink);font-weight:500}
+  td.num{font-family:"JetBrains Mono",monospace;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .ok{color:var(--ok);font-weight:500} .bad{color:var(--bad);font-weight:500}
+  ul.fix{padding:0;list-style:none;margin:0 0 16px}
+  ul.fix li{border:1px solid var(--line);border-radius:var(--r);padding:10px 14px;margin-bottom:8px}
+  ul.fix li b{color:var(--ink);font-weight:500}
+  ul.fix .rm{display:block;color:var(--ok);font-size:14px;margin-top:2px}
+  .art{border:1px solid var(--line);border-radius:var(--r);background:var(--subtle);padding:12px 16px;margin:0 0 16px;font-size:15px}
+  .art ul{margin:0}
+  .art li{margin-bottom:4px}
+  .art .lb{display:block;color:var(--muted);font-size:13px;margin-bottom:4px}
+  :focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+  dl.terms{margin:12px 0 0}
+  dl.terms div{border-top:1px solid var(--line);padding:10px 0}
+  dl.terms dt{color:var(--terms);font-weight:500}
+  dl.terms dd{margin:2px 0 0}
+  dl.terms .avoid{color:var(--faint);font-size:14px}
+  .q{border:1px solid var(--line);border-radius:var(--r);padding:14px 16px;margin-bottom:14px}
+  .q p.qt{color:var(--ink);font-weight:500;margin-bottom:10px}
+  .opt{display:block;width:100%;text-align:left;font:15px/1.45 Onest,system-ui,sans-serif;color:var(--body);background:var(--bg);border:1px solid var(--line2);border-radius:var(--r);padding:9px 12px;margin-bottom:6px;cursor:pointer}
+  .opt:hover{border-color:var(--blue)}
+  .opt.right{background:var(--ok-bg);border-color:var(--ok);color:var(--ok)}
+  .opt.wrong{background:var(--bad-bg);border-color:var(--bad);color:var(--bad)}
+  .why{display:none;margin-top:8px;color:var(--muted);font-size:15px}
+  .q.done .why{display:block}
+  .faq{margin:12px 0 0}
+  .faq div{border-top:1px solid var(--line);padding:12px 0}
+  .faq dt{color:var(--ink);font-weight:500}
+  .faq dd{margin:4px 0 0}
+  ol.src{padding-left:20px} ol.src li{margin-bottom:8px}
+  .next{display:inline-block;font-size:12px;font-weight:500;color:var(--sand-tx);background:var(--sand-bg);border:1px solid var(--sand-bd);border-radius:var(--r);padding:0 6px;margin-left:6px}
+  a{color:var(--blue)}
+  @media print{
+    .why{display:block!important}
+    main{padding-top:0}
+  }
+  svg text{font-family:Onest,system-ui,sans-serif}
+  svg text.mono{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:11px}
+  .sh+h3{margin-top:14px}
+  .q .why{margin-bottom:0}
+</style>
+</head>
+<body>
+<main>
+
+<h1>Delivery framework: um design completo em 35 minutos</h1>
+<p class="promise">Uma sequência de seis passos, cada um com seu tempo, para chegar ao fim da entrevista de system design com um sistema que funciona.</p>
+
+<figure aria-label="Mapa: uma entrevista de 45 minutos tem abertura, 35 minutos de design e perguntas no fim. O delivery framework divide os 35 minutos em requisitos, entidades, API, design de alto nível e deep dives">
+<svg viewBox="0 0 720 150" xmlns="http://www.w3.org/2000/svg">
+  <g font-size="13" text-anchor="middle">
+    <rect x="10" y="20" width="78" height="40" rx="4" fill="#F5F7F9" stroke="#CBD3DB"/><text x="49" y="45" fill="#4A5D72">Abertura</text>
+    <rect x="88" y="20" width="544" height="40" rx="4" fill="#FCFAF7" stroke="#C9A96E" stroke-width="1.5"/><text x="360" y="45" font-size="15" font-weight="600" fill="#5B4630">Delivery framework · 35 min</text>
+    <rect x="632" y="20" width="78" height="40" rx="4" fill="#F5F7F9" stroke="#CBD3DB"/><text x="671" y="45" fill="#4A5D72">Perguntas</text>
+  </g>
+  <g font-size="12" text-anchor="middle" fill="#1B2632">
+    <rect x="88" y="76" width="78" height="40" rx="4" fill="#fff" stroke="#CBD3DB"/><text x="127" y="100">Requisitos</text>
+    <rect x="166" y="76" width="31" height="40" rx="4" fill="#fff" stroke="#CBD3DB"/><text x="181.5" y="100">Ent.</text>
+    <rect x="197" y="76" width="78" height="40" rx="4" fill="#fff" stroke="#CBD3DB"/><text x="236" y="100">API</text>
+    <rect x="275" y="76" width="202" height="40" rx="4" fill="#fff" stroke="#CBD3DB"/><text x="376" y="100">Design de alto nível</text>
+    <rect x="477" y="76" width="155" height="40" rx="4" fill="#fff" stroke="#CBD3DB"/><text x="554.5" y="100">Deep dives</text>
+  </g>
+  <g font-size="11" fill="#677A8E" text-anchor="middle" class="mono">
+    <text x="10" y="140" text-anchor="start">0</text><text x="88" y="140">5</text><text x="166" y="140">10</text><text x="275" y="140">17</text><text x="477" y="140">30</text><text x="632" y="140">40</text><text x="710" y="140" text-anchor="end">45 min</text>
+  </g>
+</svg>
+</figure>
+
+<section>
+  <div class="sh" style="--c:var(--blue)"><span class="ic"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M8 2v4M16 2v4M3 10h18"/></svg></span>Cenário</div>
+  <h2>Ana tem 45 minutos para projetar um encurtador de links</h2>
+  <p>Ana é desenvolvedora pleno e está numa entrevista para sênior. Depois de 5 minutos de apresentação, o entrevistador diz: “Projete um encurtador de URLs. A pessoa cola <code>https://loja.com/produtos/tenis-corrida-azul-42</code> e recebe <code>sho.rt/3Z11JK</code>.”</p>
+  <p>Sobram 35 minutos para o design. Nos últimos 5, ela vai poder fazer perguntas à empresa.</p>
+</section>
+
+<section>
+  <div class="sh" style="--c:var(--bad)"><span class="ic"><svg viewBox="0 0 24 24"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></svg></span>O que dá errado</div>
+  <h2>Aos 35 minutos, o link ainda não redireciona</h2>
+<figure aria-label="Os 35 minutos da Ana: 14 minutos em 12 requisitos e contas de tráfego, 16 minutos desenhando Kafka, Redis e sharding, e nos 5 finais ela não sabe dizer como o redirecionamento funciona">
+<svg viewBox="0 0 720 170" xmlns="http://www.w3.org/2000/svg">
+  <g font-size="13" text-anchor="middle">
+    <rect x="40" y="20" width="256" height="60" rx="4" fill="#FBE6E3" stroke="#B83A31"/>
+    <text x="168" y="45" fill="#B83A31">12 requisitos</text><text x="168" y="65" fill="#B83A31">e contas de tráfego</text>
+    <rect x="296" y="20" width="293" height="60" rx="4" fill="#FBE6E3" stroke="#B83A31"/>
+    <text x="442" y="45" fill="#B83A31">Kafka, Redis e sharding</text><text x="442" y="65" fill="#B83A31">antes de existir um fluxo</text>
+    <rect x="589" y="20" width="91" height="60" rx="4" fill="#FBE6E3" stroke="#B83A31"/>
+    <text x="634" y="45" fill="#B83A31">“E o</text><text x="634" y="65" fill="#B83A31">redirect?”</text>
+  </g>
+  <g font-size="11" fill="#677A8E" text-anchor="middle" class="mono">
+    <text x="40" y="100">0</text><text x="296" y="100">14</text><text x="589" y="100">30</text><text x="680" y="100">35 min</text>
+  </g>
+  <g font-size="13" fill="#4A5D72">
+    <text x="40" y="132">Analytics, QR code, contas, planos pagos, edição de links…</text>
+    <text x="40" y="154">“São 1.157 redirecionamentos por segundo. Ok, é bastante.”</text>
+  </g>
+</svg>
+</figure>
+  <p>Ana sabe tudo o que desenhou. Mesmo assim, quando o entrevistador pergunta o que acontece ao abrir <code>sho.rt/3Z11JK</code>, não existe no quadro um caminho do clique até a URL original. A avaliação diz “não entregou um sistema funcional”.</p>
+</section>
+
+<section>
+  <div class="sh" style="--c:var(--amber)"><span class="ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01"/></svg></span>Por que dá errado</div>
+  <h2>Sem ordem, o tempo vai para o que não pesa na nota</h2>
+  <p>Segundo a Hello Interview, o motivo mais comum de reprovação de candidatos pleno é <a href="https://www.hellointerview.com/learn/system-design/in-a-hurry/delivery">não entregar um sistema que funciona</a>. O avaliador costuma registrar isso como “gestão de tempo”, mas a causa é foco:</p>
+  <ul>
+    <li><strong>Requisitos demais.</strong> Cada um dos 12 vira algo a desenhar. Só 2 ou 3 definem o sistema.</li>
+    <li><strong>Contas que não mudam nada.</strong> “1.157 por segundo, é bastante” não decidiu nenhuma caixa do desenho.</li>
+    <li><strong>Complexidade antes do básico.</strong> Uma fila e um cache só fazem sentido depois que existe um caminho simples para otimizar.</li>
+  </ul>
+  <p>E o entrevistador não consegue ajudar: sem uma ordem, ele não sabe em que ponto da conversa Ana está.</p>
+</section>
+
+<section>
+  <div class="sh" style="--c:var(--purple)"><span class="ic"><svg viewBox="0 0 24 24"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L2 12V2h10l8.6 8.6a2 2 0 0 1 0 2.8z"/><circle cx="7" cy="7" r="1.5"/></svg></span>O nome</div>
+  <h2>Delivery framework</h2>
+  <p>O <strong>delivery framework</strong> é a sequência de passos, cada um com um tempo e um resultado esperado, que a <a href="https://www.hellointerview.com/learn/system-design/in-a-hurry/delivery">Hello Interview</a> propõe para conduzir a entrevista de system design. Outros guias têm versões parecidas, como os <a href="https://bytebytego.com/courses/system-design-interview/a-framework-for-system-design-interviews">4 passos de Alex Xu</a>.</p>
+  <div class="key"><b>A ideia central</b><p>Primeiro um sistema simples que atende o pedido, de ponta a ponta. Só depois, profundidade onde ela importa.</p></div>
+</section>
+
+<section>
+  <div class="sh" style="--c:var(--green)"><span class="ic"><svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg></span>Como resolver</div>
+  <h2>Seis passos, cada um com seu tempo e sua saída</h2>
+<figure aria-label="Cronograma dos 35 minutos: requisitos de 0 a 5, entidades de 5 a 7, API de 7 a 12, fluxo de dados opcional, design de alto nível de 12 a 25 e deep dives de 25 a 35">
+<svg viewBox="0 0 720 250" xmlns="http://www.w3.org/2000/svg">
+  <g stroke="#E3E8ED"><line x1="180" y1="24" x2="180" y2="240"/><line x1="254" y1="24" x2="254" y2="240"/><line x1="358" y1="24" x2="358" y2="240"/><line x1="551" y1="24" x2="551" y2="240"/><line x1="700" y1="24" x2="700" y2="240"/></g>
+  <g font-size="11" fill="#677A8E" text-anchor="middle" class="mono"><text x="180" y="16">0</text><text x="254" y="16">5</text><text x="358" y="16">12</text><text x="551" y="16">25</text><text x="700" y="16" text-anchor="end">35 min</text></g>
+  <g font-size="14" fill="#1B2632">
+    <text x="10" y="49">1. Requisitos</text><text x="10" y="85">2. Entidades</text><text x="10" y="121">3. API</text>
+    <text x="10" y="157" fill="#677A8E">4. Fluxo de dados</text><text x="10" y="193">5. Alto nível</text><text x="10" y="229">6. Deep dives</text>
+  </g>
+  <g fill="#E8EEF6" stroke="#3767A8">
+    <rect x="180" y="31" width="74" height="26" rx="4"/><rect x="254" y="67" width="30" height="26" rx="4"/><rect x="284" y="103" width="74" height="26" rx="4"/>
+    <rect x="358" y="139" width="74" height="26" rx="4" fill="#fff" stroke-dasharray="4 3"/>
+    <rect x="358" y="175" width="193" height="26" rx="4"/><rect x="551" y="211" width="149" height="26" rx="4"/>
+  </g>
+  <g font-size="12" fill="#263444">
+    <text x="262" y="49">3 funcionais, 3 a 5 não funcionais</text>
+    <text x="292" y="85">Link, Usuário</text>
+    <text x="366" y="121" font-family="JetBrains Mono, monospace" font-size="12">POST /v1/links · GET /{código}</text>
+    <text x="440" y="157" fill="#677A8E">opcional: só em pipelines</text>
+    <text x="368" y="193">caixas e setas por endpoint</text>
+    <text x="561" y="229">gargalos e requisitos</text>
+  </g>
+</svg>
+</figure>
+  <ul class="fix">
+    <li><b>Requisitos, ~5 min:</b> os 3 recursos principais e as 3 a 5 qualidades que mais importam, com números.<span class="rm">Resolve os 12 requisitos: o resto fica declarado fora do escopo.</span></li>
+    <li><b>Entidades, ~2 min:</b> os substantivos que a API troca e o sistema guarda.<span class="rm">Dá nome às coisas antes de desenhar.</span></li>
+    <li><b>API, ~5 min:</b> um endpoint para cada requisito funcional.<span class="rm">Vira o roteiro do desenho: cada endpoint precisa de um caminho.</span></li>
+    <li><b>Fluxo de dados, ~5 min, opcional:</b> a sequência de etapas, quando o sistema é um pipeline (um crawler, por exemplo).<span class="rm">Num encurtador não há pipeline, então Ana pula.</span></li>
+    <li><b>Design de alto nível, 10 a 15 min:</b> caixas e setas que atendem cada endpoint, do jeito mais simples.<span class="rm">Resolve o “e o redirect?”: o sistema funciona antes da primeira otimização.</span></li>
+    <li><b>Deep dives, ~10 min:</b> os requisitos não funcionais, gargalos e perguntas do entrevistador.<span class="rm">Resolve a complexidade precoce: cache e fila entram aqui, com motivo.</span></li>
+  </ul>
+  <p>A estimativa de capacidade não é um passo: ela entra <a href="https://www.hellointerview.com/learn/system-design/in-a-hurry/delivery">só quando o número muda o desenho</a>.</p>
+</section>
+
+<section>
+  <div class="sh" style="--c:var(--blue)"><span class="ic"><svg viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5 9-5zM3 13l9 5 9-5"/></svg></span>Por dentro</div>
+
+  <h3>Os 35 minutos da Ana, passo a passo</h3>
+  <p>A mesma entrevista, refeita com o framework. Cada passo deixa algo escrito no quadro.</p>
+
+  <p><strong>Minutos 0 a 5: requisitos.</strong> Ana faz perguntas como faria a um gerente de produto: “Links expiram? Preciso de estatísticas de clique?” Depois escreve:</p>
+  <div class="art"><span class="lb">Funcionais: “a pessoa usuária deve conseguir…”</span>
+    <ul><li>criar um link curto a partir de uma URL longa, com expiração opcional;</li><li>abrir o link curto e chegar à URL original.</li></ul>
+    <span class="lb" style="margin-top:8px">Fora do escopo</span>
+    <ul><li>estatísticas, QR code, edição de links.</li></ul>
+  </div>
+  <div class="art"><span class="lb">Não funcionais: “o sistema deve…”</span>
+    <ul><li>gerar códigos únicos: dois links nunca dividem um código;</li><li>redirecionar em menos de 100 ms;</li><li>priorizar disponibilidade no redirecionamento: um link fora do ar é pior que um link recém-criado demorar alguns segundos para funcionar;</li><li>suportar 1 milhão de links novos e 100 milhões de redirecionamentos por dia.</li></ul>
+  </div>
+  <p>“Rápido” sozinho não guia nada. <a href="https://www.hellointerview.com/learn/system-design/in-a-hurry/delivery">Um requisito com número</a>, como “menos de 100 ms”, diz quando o desenho está bom o bastante.</p>
+
+  <p><strong>Minutos 5 a 7: entidades.</strong> Uma lista curta, sem colunas: <code>Link</code> e <code>Usuário</code>. Os campos aparecem durante o desenho.</p>
+
+  <p><strong>Minutos 7 a 12: API.</strong> REST, um endpoint por requisito:</p>
+<pre><span class="k">POST</span> /v1/links            <span class="c">// usuário vem do token, não do corpo</span>
+{ <span class="s">"url"</span>: <span class="s">"https://loja.com/produtos/tenis-corrida-azul-42"</span>,
+  <span class="s">"expira_em"</span>: <span class="s">"2027-01-31"</span> }
+→ <span class="k">201</span> { <span class="s">"codigo"</span>: <span class="s">"3Z11JK"</span> }
+
+<span class="k">GET</span> /3Z11JK
+→ <span class="k">302</span> Location: https://loja.com/produtos/tenis-corrida-azul-42</pre>
+  <p>Quem está criando o link vem do token de autenticação. <a href="https://www.hellointerview.com/learn/system-design/in-a-hurry/delivery">Um ID de usuário no corpo</a> deixaria qualquer um criar links em nome de outra pessoa.</p>
+
+  <p><strong>Minutos 12 a 25: design de alto nível.</strong> Endpoint por endpoint. Primeiro o <code>POST</code>: o serviço gera um código e grava a linha. Depois o <code>GET</code>: o serviço busca o código e responde com <code>302</code>. Ana anota ao lado do banco só as colunas que o fluxo usa.</p>
+<figure aria-label="Desenho do encurtador: o cliente chama o serviço de links, que grava e lê no PostgreSQL. Cache Redis e contador de códigos aparecem marcados como deep dive">
+<svg viewBox="0 0 720 230" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <marker id="b5" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#3767A8"/></marker>
+    <marker id="s5" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#C9A96E"/></marker>
+  </defs>
+  <g font-size="14" text-anchor="middle" fill="#1B2632">
+    <rect x="10" y="85" width="110" height="56" rx="4" fill="#F5F7F9" stroke="#CBD3DB"/><text x="65" y="118">Navegador</text>
+    <rect x="200" y="85" width="140" height="56" rx="4" fill="#fff" stroke="#CBD3DB"/><text x="270" y="118">Serviço de links</text>
+    <rect x="560" y="72" width="150" height="82" rx="4" fill="#F5F7F9" stroke="#CBD3DB"/><text x="635" y="98">PostgreSQL</text>
+    <text x="635" y="120" class="mono">codigo (PK)</text><text x="635" y="138" class="mono">url, expira_em</text>
+    <rect x="390" y="8" width="130" height="52" rx="4" fill="#FCFAF7" stroke="#C9A96E" stroke-dasharray="4 3"/><text x="455" y="31" fill="#5B4630">Cache Redis</text><text x="455" y="49" font-size="12" fill="#5B4630">deep dive</text>
+    <rect x="390" y="168" width="130" height="52" rx="4" fill="#FCFAF7" stroke="#C9A96E" stroke-dasharray="4 3"/><text x="455" y="191" fill="#5B4630">Contador</text><text x="455" y="209" font-size="12" fill="#5B4630">deep dive</text>
+  </g>
+  <g stroke="#3767A8" stroke-width="1.5">
+    <line x1="120" y1="100" x2="196" y2="100" marker-end="url(#b5)"/>
+    <line x1="340" y1="113" x2="556" y2="113" marker-end="url(#b5)"/>
+    <line x1="340" y1="95" x2="386" y2="50" marker-end="url(#b5)" stroke-dasharray="4 3"/>
+    <line x1="340" y1="131" x2="386" y2="178" marker-end="url(#b5)" stroke-dasharray="4 3"/>
+  </g>
+  <line x1="200" y1="128" x2="124" y2="128" stroke="#C9A96E" stroke-width="1.5" marker-end="url(#s5)"/>
+  <g font-size="12" text-anchor="middle"><text x="158" y="92" fill="#3767A8">GET /3Z11JK</text><text x="160" y="146" fill="#8A6A3F">302</text><text x="448" y="106" fill="#3767A8">busca 3Z11JK</text></g>
+</svg>
+</figure>
+  <p>Nesse ponto, o sistema já atende os dois requisitos funcionais. Ana diz em voz alta onde vai mexer depois (“o redirect pode precisar de cache”), escreve isso ao lado do desenho e segue.</p>
+
+  <p><strong>Minutos 25 a 35: deep dives.</strong> Cada um nasce de um requisito não funcional:</p>
+  <ul>
+    <li><strong>Códigos únicos:</strong> um contador gera números crescentes, convertidos para base 62 (dígitos, letras minúsculas e maiúsculas). Números diferentes geram códigos diferentes, então não existe colisão.</li>
+    <li><strong>Menos de 100 ms:</strong> os redirecionamentos são 100 vezes mais frequentes que as criações, e um link raramente muda depois de criado. Um cache na frente do banco atende a maioria das leituras.</li>
+    <li><strong>Disponibilidade:</strong> réplicas de leitura do banco. Se uma réplica atrasa alguns segundos, só links recém-criados ficam sem funcionar por esse tempo, o que o requisito aceita.</li>
+  </ul>
+<pre><span class="k">const</span> ALFABETO = <span class="s">'0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ'</span>;
+
+<span class="k">function</span> base62(n) {
+  <span class="k">let</span> s = <span class="s">''</span>;
+  <span class="k">do</span> { s = ALFABETO[n % 62] + s; n = Math.floor(n / 62); } <span class="k">while</span> (n > 0);
+  <span class="k">return</span> s;
+}
+
+base62(3_650_000_000); <span class="c">// '3Z11JK': o link número 3,65 bilhões</span>
+base62(62 ** 6 - 1);   <span class="c">// 'ZZZZZZ': o maior código de 6 caracteres</span></pre>
+  <p>Um nível sênior é quem <a href="https://www.hellointerview.com/learn/system-design/in-a-hurry/delivery">escolhe esses temas sozinho</a>. Em nível pleno, é normal o entrevistador apontar onde aprofundar.</p>
+
+  <h3>O que dá errado mesmo com o framework</h3>
+  <div class="tw" tabindex="0" role="region" aria-label="Erros comuns em cada passo e o que fazer"><table>
+    <tr><th>Passo</th><th>Erro comum</th><th>O que fazer</th></tr>
+    <tr><td>Requisitos</td><td>Listar tudo o que o produto real faz</td><td>Escolher 3 e dizer em voz alta o que fica de fora</td></tr>
+    <tr><td>Requisitos</td><td>“Baixa latência”, “escalável”</td><td>Pôr número e contexto: “redirect em menos de 100 ms”</td></tr>
+    <tr><td>Entidades</td><td>Escrever todas as colunas de todas as tabelas</td><td>Só os nomes. Colunas aparecem no desenho, e só as que o fluxo usa</td></tr>
+    <tr><td>API</td><td>Discutir REST contra GraphQL por 5 minutos</td><td>REST por padrão. Trocar só com um motivo concreto</td></tr>
+    <tr><td>Alto nível</td><td>Fila, cache e sharding antes do primeiro fluxo</td><td>Desenho simples primeiro, otimizações anotadas para depois</td></tr>
+    <tr><td>Alto nível</td><td>Desenhar em silêncio</td><td>Narrar o caminho de cada requisição e o que muda em cada banco</td></tr>
+    <tr><td>Deep dives</td><td>Falar por cima do entrevistador</td><td>Deixar espaço: as perguntas dele mostram o que ele precisa avaliar</td></tr>
+  </table></div>
+  <p><strong>Quando o entrevistador muda o rumo.</strong> O framework é uma rota de volta, não uma regra. Se ele quiser ir direto ao cache no minuto 8, Ana vai. Depois, volta ao passo em que estava.</p>
+  <p><strong>Quando travar.</strong> Voltar para a API: cada endpoint precisa de um caminho no desenho. O próximo endpoint sem caminho é o próximo passo.</p>
+  <p><strong>Quando o tempo acabar.</strong> Alex Xu reserva de 3 a 5 minutos para fechar: <a href="https://bytebytego.com/courses/system-design-interview/a-framework-for-system-design-interviews">resumir, citar gargalos e melhorias</a>. Nunca dizer que o design é perfeito.</p>
+
+  <h3>As contas que valem o tempo</h3>
+  <p>A estimativa costuma levar <a href="https://www.hellointerview.com/blog/mastering-estimation">de 1 a 3 minutos</a> e só vale quando decide algo. No encurtador, quatro contas decidem:</p>
+  <div class="tw" tabindex="0" role="region" aria-label="Estimativas do encurtador e o que cada uma decide"><table>
+    <tr><th>Conta</th><th>Resultado</th><th>O que decide</th></tr>
+    <tr><td>1 milhão de links por dia × 365 × 10 anos</td><td class="num">3,65 bilhões</td><td>Quantos códigos são necessários</td></tr>
+    <tr><td>62<sup>6</sup> combinações de 6 caracteres</td><td class="num">56,8 bilhões</td><td>6 caracteres bastam, com folga de 15 vezes</td></tr>
+    <tr><td>3,65 bilhões × 500 bytes por linha</td><td class="num">1,8 TB</td><td>Cabe em um banco com réplicas: sharding fica para depois</td></tr>
+    <tr><td>100 milhões ÷ 86.400 s, pico de 10 vezes</td><td class="num">~11.600/s</td><td>Leitura 100 vezes maior que escrita: o cache vem antes de tudo</td></tr>
+  </table></div>
+  <p>Os 500 bytes por linha e o pico de 10 vezes são suposições: diga-as em voz alta. A mesma conta de 1.157 por segundo que não ajudou a Ana agora decide onde o cache entra.</p>
+  <p>O tempo também é uma conta. Somando os tempos sugeridos, o framework ocupa de 32 a 37 minutos, ou até 42 com o fluxo de dados. Por isso o fluxo só entra quando o sistema é um pipeline.</p>
+
+  <h3>Outros roteiros</h3>
+  <div class="tw" tabindex="0" role="region" aria-label="Roteiros de entrevista de system design comparados"><table>
+    <tr><th>Roteiro</th><th>Passos</th><th>Escolha quando</th></tr>
+    <tr><td><a href="https://www.hellointerview.com/learn/system-design/in-a-hurry/delivery">Hello Interview</a></td><td>Requisitos, entidades, API, fluxo de dados, alto nível, deep dives</td><td>Você quer passos pequenos, com tempo e saída definidos. Entidades e API viram o roteiro do desenho</td></tr>
+    <tr><td><a href="https://bytebytego.com/courses/system-design-interview/a-framework-for-system-design-interviews">Alex Xu (ByteByteGo)</a></td><td>Escopo (3–10 min), alto nível (10–15), deep dive (10–25), fechamento (3–5)</td><td>Você quer um passo explícito de fechamento e mais tempo de deep dive, comum em nível sênior</td></tr>
+    <tr><td><a href="https://github.com/donnemartin/system-design-primer#how-to-approach-a-system-design-interview-question">System Design Primer</a></td><td>Casos de uso e restrições, alto nível, componentes principais, escala</td><td>Você estuda sozinho e quer um checklist sem cronômetro</td></tr>
+  </table></div>
+  <p>Os três têm a mesma ordem: escopo, desenho simples, profundidade. Escolha um e treine até ele sair sem pensar.</p>
+
+  <h3>Ferramentas de quadro</h3>
+  <p>A entrevista remota acontece num quadro digital. Usar a ferramenta pela primeira vez durante a entrevista custa minutos. Estrelas no GitHub em dezembro de 2026:</p>
+  <div class="tw" tabindex="0" role="region" aria-label="Ferramentas de quadro para entrevistas"><table>
+    <tr><th>Papel</th><th>Ferramenta</th><th>Estrelas</th><th>O que faz</th></tr>
+    <tr><td rowspan="2">Quadro livre</td><td><a href="https://excalidraw.com/">Excalidraw</a></td><td class="num">137 mil</td><td>Caixas e setas com traço à mão. A Hello Interview cita como exemplo</td></tr>
+    <tr><td><a href="https://www.tldraw.com/">tldraw</a></td><td class="num">51,8 mil</td><td>Quadro infinito parecido, com setas que seguem as caixas</td></tr>
+    <tr><td rowspan="2">Diagrama</td><td><a href="https://www.drawio.com/">draw.io</a></td><td class="num">9,8 mil</td><td>Ícones prontos de nuvem e bancos. Mais lento para rascunhar</td></tr>
+    <tr><td><a href="https://mermaid.js.org/">Mermaid</a></td><td class="num">91,4 mil</td><td>Diagrama a partir de texto. Bom para estudar, raro em entrevista ao vivo</td></tr>
+  </table></div>
+
+  <h3>Na entrevista de verdade</h3>
+  <ul>
+    <li><strong>Pergunte qual ferramenta será usada</strong> e treine nela antes. A Hello Interview sugere <a href="https://www.hellointerview.com/learn/system-design/in-a-hurry/delivery">perguntar ao recrutador</a>.</li>
+    <li><strong>Calibre pelo nível.</strong> Um pleno pode cobrir o básico bem, sem ir fundo. Um sênior <a href="https://www.hellointerview.com/learn/system-design/in-a-hurry/introduction">passa rápido pelo básico</a> para sobrar tempo de deep dive.</li>
+    <li><strong>Olhe o relógio nos marcos:</strong> minuto 12 com a API pronta, minuto 25 com o desenho funcionando.</li>
+    <li><strong>Resposta decorada não sobrevive.</strong> A Hello Interview cita respostas decoradas que <a href="https://www.hellointerview.com/learn/system-design/in-a-hurry/introduction">quebram com as perguntas do entrevistador</a>. O framework organiza o raciocínio, não substitui.</li>
+  </ul>
+</section>
+
+<section>
+  <div class="sh" style="--c:var(--teal)"><span class="ic"><svg viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.5 7.2L4 21l1.8-5.5A8 8 0 1 1 21 12z"/></svg></span>Perguntas de entrevista</div>
+  <dl class="faq">
+    <div><dt>Como você conduz uma entrevista de system design?</dt><dd>Começo pelos requisitos, defino entidades e API, desenho um sistema simples que funciona e uso o tempo restante para aprofundar. Os guias mais usados têm essa ordem, com nomes diferentes: <a href="https://www.hellointerview.com/learn/system-design/in-a-hurry/delivery">Hello Interview</a>, <a href="https://bytebytego.com/courses/system-design-interview/a-framework-for-system-design-interviews">Alex Xu</a> e o <a href="https://github.com/donnemartin/system-design-primer#how-to-approach-a-system-design-interview-question">System Design Primer</a>.</dd></div>
+    <div><dt>Qual a diferença entre requisito funcional e não funcional?</dt><dd>O funcional diz o que a pessoa usuária consegue fazer (“criar um link curto”). O não funcional diz como o sistema se comporta (“redirecionar em menos de 100 ms”). Os dois devem ser poucos: <a href="https://www.hellointerview.com/learn/system-design/in-a-hurry/delivery">3 funcionais e 3 a 5 não funcionais</a>, com número quando possível.</dd></div>
+    <div><dt>Devo fazer estimativa de capacidade no começo?</dt><dd>Só quando o resultado muda o desenho. A Hello Interview sugere avisar que vai calcular <a href="https://www.hellointerview.com/learn/system-design/in-a-hurry/delivery">durante o desenho, quando precisar</a>. Calcular QPS para concluir “é bastante” gasta tempo e não mostra nada. No encurtador, a conta que decide o tamanho do código vale a pena.</dd></div>
+    <div><dt>O que você pergunta para esclarecer o problema?</dt><dd>Quais recursos entram, quantos usuários existem, qual a escala esperada em 3, 6 e 12 meses, e quais serviços da empresa podem ser reaproveitados. É a <a href="https://bytebytego.com/courses/system-design-interview/a-framework-for-system-design-interviews">lista de Alex Xu</a>. Pergunte como um gerente de produto, não como quem tenta adivinhar a resposta certa.</dd></div>
+    <div><dt>REST, GraphQL ou gRPC na API?</dt><dd>REST, a menos que haja motivo. GraphQL serve quando clientes diferentes precisam de campos diferentes. gRPC serve entre serviços internos quando desempenho é crítico. A Hello Interview pede para <a href="https://www.hellointerview.com/learn/system-design/in-a-hurry/delivery">não pensar demais</a> nessa escolha.</dd></div>
+    <div><dt>Consistência ou disponibilidade?</dt><dd>Depende do que um erro custa a quem usa. Para um link curto, ficar fora do ar é pior que um link novo demorar segundos para funcionar: disponibilidade. Para um saldo bancário, um valor errado é pior que esperar: consistência. A <a href="https://www.hellointerview.com/learn/system-design/in-a-hurry/delivery">tolerância a partições é dada</a> em sistemas distribuídos, então a escolha é só entre as outras duas.</dd></div>
+    <div><dt>Quem decide sobre o que aprofundar?</dt><dd>Depende do nível. Em pleno, o entrevistador costuma apontar os pontos fracos. Em sênior, espera-se que você <a href="https://www.hellointerview.com/learn/system-design/in-a-hurry/delivery">encontre esses pontos sozinho</a> e conduza a conversa.</dd></div>
+    <div><dt>Como você fecha a entrevista?</dt><dd>Com um resumo, os gargalos que sobraram e o que faria com mais tempo ou 10 vezes mais usuários. Alex Xu reserva <a href="https://bytebytego.com/courses/system-design-interview/a-framework-for-system-design-interviews">3 a 5 minutos</a> para isso e avisa contra dizer que o design é perfeito.</dd></div>
+  </dl>
+</section>
+
+<section>
+  <div class="sh" style="--c:var(--purple)"><span class="ic"><svg viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V2H6.5A2.5 2.5 0 0 0 4 4.5z"/></svg></span>Termos</div>
+  <dl class="terms">
+    <div><dt>Delivery framework</dt><dd>Sequência de passos com tempo e saída definidos para conduzir uma entrevista de system design. <span class="avoid">Evite: “template de resposta”, que sugere decorar.</span></dd></div>
+    <div><dt>Requisito funcional</dt><dd>Algo que a pessoa usuária consegue fazer no sistema. <span class="avoid">Evite: “feature”, quando a conversa é sobre escopo.</span></dd></div>
+    <div><dt>Requisito não funcional</dt><dd>Uma qualidade do sistema, como latência ou disponibilidade, de preferência com número.</dd></div>
+    <div><dt>Estimativa de capacidade</dt><dd>Conta aproximada de tráfego, armazenamento ou memória, feita para decidir algo no desenho. <span class="avoid">Evite: “back-of-the-envelope” como passo obrigatório.</span></dd></div>
+    <div><dt>Entidade</dt><dd>Um substantivo que a API troca e o sistema guarda, como <code>Link</code>. <span class="avoid">Evite: “tabela”, que já supõe um banco relacional.</span></dd></div>
+    <div><dt>Design de alto nível</dt><dd>Desenho dos componentes e do caminho de cada requisição, sem otimizações.</dd></div>
+    <div><dt>Deep dive</dt><dd>Aprofundamento num componente para atender um requisito não funcional ou resolver um gargalo.</dd></div>
+    <div><dt>Gargalo</dt><dd>O componente que limita o sistema primeiro quando a carga cresce.</dd></div>
+    <div><dt>Latência</dt><dd>Tempo entre a requisição e a resposta.</dd></div>
+    <div><dt>Disponibilidade</dt><dd>A fração do tempo em que o sistema responde.</dd></div>
+    <div><dt>Consistência</dt><dd>Toda leitura vê a escrita mais recente.</dd></div>
+    <div><dt>Teorema CAP</dt><dd>Durante uma partição de rede, um sistema distribuído escolhe entre consistência e disponibilidade.</dd></div>
+    <div><dt>QPS</dt><dd>Requisições por segundo que um sistema recebe.</dd></div>
+    <div><dt>Base 62</dt><dd>Escrita de números com 62 símbolos: 10 dígitos, 26 letras minúsculas e 26 maiúsculas.</dd></div>
+    <div><dt>Cache</dt><dd>Cópia rápida de dados lidos com frequência, guardada na frente da fonte original.</dd></div>
+    <div><dt>Réplica de leitura</dt><dd>Cópia de um banco que recebe as escritas do principal e atende leituras.</dd></div>
+    <div><dt>Sharding</dt><dd>Divisão dos dados entre vários bancos, cada um com uma parte.</dd></div>
+  </dl>
+</section>
+
+<section>
+  <div class="sh" style="--c:var(--green)"><span class="ic"><svg viewBox="0 0 24 24"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg></span>Teste</div>
+  <div class="q">
+    <p class="qt">1. Pedem que você projete um app de caronas. Qual lista de requisitos funcionais é a melhor para começar?</p>
+    <button class="opt" data-ok="0">Pedir carona, ver motoristas, pagar, avaliar, chat, cupons, agendamento, histórico</button>
+    <button class="opt" data-ok="1">Pedir carona com estimativa de preço, ser pareado com um motorista próximo, acompanhar a corrida</button>
+    <button class="opt" data-ok="0">O sistema deve ter baixa latência e alta disponibilidade</button>
+    <p class="why">Três requisitos que definem o sistema. A primeira lista tem itens demais, e a terceira só tem requisitos não funcionais, sem número.</p>
+  </div>
+  <div class="q">
+    <p class="qt">2. No minuto 10, você percebe que o sistema vai precisar de uma fila. O que fazer?</p>
+    <button class="opt" data-ok="0">Desenhar a fila agora, antes de esquecer</button>
+    <button class="opt" data-ok="1">Dizer em voz alta, anotar no quadro e seguir com o desenho simples</button>
+    <button class="opt" data-ok="0">Não mencionar, para não parecer complexidade demais</button>
+    <p class="why">A ideia fica registrada e volta no deep dive, quando já existe um fluxo que ela melhora.</p>
+  </div>
+  <div class="q">
+    <p class="qt">3. Num sistema de “trending topics”, qual estimativa vale o tempo?</p>
+    <button class="opt" data-ok="0">Quantos gigabytes de posts são criados por dia</button>
+    <button class="opt" data-ok="0">Quantos usuários ativos existem por dia</button>
+    <button class="opt" data-ok="1">Quantos tópicos distintos existem, para saber se cabem na memória de uma máquina</button>
+    <p class="why">É a conta que decide entre uma estrutura em uma máquina e uma estrutura dividida. É o exemplo que a Hello Interview usa.</p>
+  </div>
+  <div class="q">
+    <p class="qt">4. O encurtador passa a criar 100 milhões de links por dia. O que muda no desenho da Ana?</p>
+    <button class="opt" data-ok="0">Nada: 6 caracteres continuam sobrando</button>
+    <button class="opt" data-ok="1">Os códigos passam a ter 7 caracteres, e o armazenamento passa de 1,8 TB para 180 TB</button>
+    <button class="opt" data-ok="0">Só o cache precisa crescer</button>
+    <p class="why">Em 10 anos são 365 bilhões de links, mais que os 56,8 bilhões de 6 caracteres. Com 7 são 3,5 trilhões. E 180 TB não cabem num banco só: agora o sharding entra.</p>
+  </div>
+  <div class="q">
+    <p class="qt">5. A vaga é sênior. No minuto 25, o desenho funciona e o entrevistador fica em silêncio. O que fazer?</p>
+    <button class="opt" data-ok="0">Esperar que ele escolha o próximo tema</button>
+    <button class="opt" data-ok="1">Propor um deep dive ligado a um requisito não funcional, como a latência do redirect</button>
+    <button class="opt" data-ok="0">Revisar os requisitos desde o começo</button>
+    <p class="why">Em sênior, espera-se que você encontre os pontos fracos e conduza a conversa. O requisito não funcional diz por onde começar.</p>
+  </div>
+</section>
+
+<section>
+  <div class="sh" style="--c:var(--sandc)"><span class="ic"><svg viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg></span>Fontes</div>
+  <ol class="src">
+    <li><a href="https://www.hellointerview.com/learn/system-design/in-a-hurry/delivery">Delivery Framework</a>, Hello Interview. Os passos, os tempos e os erros comuns. Em inglês.</li>
+    <li><a href="https://bytebytego.com/courses/system-design-interview/a-framework-for-system-design-interviews">A Framework For System Design Interviews</a>, Alex Xu (ByteByteGo). Os 4 passos com tempos e o fechamento. Em inglês.<span class="next">Leia a seguir</span></li>
+    <li><a href="https://www.hellointerview.com/learn/system-design/in-a-hurry/introduction">System Design in a Hurry: Introduction</a>, Hello Interview. O que é avaliado e como muda por nível. Em inglês.</li>
+    <li><a href="https://www.hellointerview.com/blog/mastering-estimation">Mastering Estimation</a>, Hello Interview. Quando estimar e os números para decorar. Em inglês.</li>
+    <li><a href="https://github.com/donnemartin/system-design-primer#how-to-approach-a-system-design-interview-question">How to approach a system design interview question</a>, System Design Primer. O roteiro em 4 passos, com um encurtador de links resolvido. Em inglês.</li>
+  </ol>
+</section>
+
+</main>
+<script>
+  document.querySelectorAll('.q').forEach(q => {
+    q.querySelectorAll('.opt').forEach(b => b.addEventListener('click', () => {
+      q.querySelectorAll('.opt').forEach(o => o.classList.remove('right','wrong'));
+      b.classList.add(b.dataset.ok === '1' ? 'right' : 'wrong');
+      q.querySelector('.opt[data-ok="1"]').classList.add('right');
+      q.classList.add('done');
+    }));
+  });
+</script>
+</body>
+</html>

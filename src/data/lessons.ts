@@ -5,6 +5,19 @@ import type { Lesson } from "./types";
 // Mais recente primeiro.
 export const lessons: Lesson[] = [
   {
+    slug: "delivery-framework",
+    title: {
+      pt: "Delivery framework: um design completo em 35 minutos",
+      en: "Delivery framework: a complete design in 35 minutes",
+    },
+    summary: {
+      pt: "Seis passos, cada um com seu tempo, para chegar ao fim da entrevista de system design com um sistema que funciona.",
+      en: "Six steps, each with its own time, to reach the end of a system design interview with a system that works.",
+    },
+    topic: "planejamento-de-capacidade",
+    date: "2026-12-07",
+  },
+  {
     slug: "idempotency",
     title: {
       pt: "Idempotência: repetir um pagamento sem cobrar duas vezes",

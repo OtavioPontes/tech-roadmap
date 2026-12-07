@@ -21,6 +21,7 @@ const DARK = {
   "#4A5D72": "#A4A9C0", // texto atenuado
   "#677A8E": "#8A8FAE", // texto sutil
   "#3767A8": "#5DBAEF", // azul (ida / foco)
+  "#E8EEF6": "#1C2B40", // fundo azul claro
   "#C9A96E": "#D9B77A", // areia (volta)
   "#8A6A3F": "#E0C08A",
   "#5B4630": "#ECD3A6",
