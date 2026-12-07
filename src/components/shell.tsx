@@ -5,9 +5,11 @@ import Link from "next/link";
 import avatar from "@/assets/avatar.png";
 import { SiteNav } from "@/components/site-nav";
 import { SocialLinks } from "@/components/social";
+import { ThemeToggle } from "@/components/theme";
 import { profile } from "@/data/profile";
 import { alternates, href, htmlLang, ogLocale, type Locale, routes } from "@/i18n/config";
 import { getDictionary } from "@/i18n/ui";
+import { themeScript } from "@/lib/theme-script";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -37,14 +39,26 @@ export function rootMetadata(lang: Locale): Metadata {
 }
 
 export const rootViewport: Viewport = {
-  themeColor: "#16171e",
-  colorScheme: "dark",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#f6f7fb" },
+    { media: "(prefers-color-scheme: dark)", color: "#16171e" },
+  ],
+  colorScheme: "dark light",
 };
 
 export function Shell({ lang, children }: { lang: Locale; children: React.ReactNode }) {
   const d = getDictionary(lang);
   return (
-    <html lang={htmlLang[lang]} className={`dark ${geistSans.variable} ${firaCode.variable} h-full antialiased`}>
+    <html
+      lang={htmlLang[lang]}
+      className={`dark ${geistSans.variable} ${firaCode.variable} h-full antialiased`}
+      suppressHydrationWarning
+    >
+      {/* App Router: <head> no root layout é o lugar certo para o script de tema (a regra é do Pages Router). */}
+      {/* eslint-disable-next-line @next/next/no-head-element */}
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+      </head>
       <body className="flex min-h-full flex-col font-sans">
         <header className="sticky top-0 z-30 border-b border-border bg-background/85 backdrop-blur">
           <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-4 px-4 sm:flex-nowrap sm:px-6">
@@ -55,6 +69,7 @@ export function Shell({ lang, children }: { lang: Locale; children: React.ReactN
               </span>
             </Link>
             <SiteNav lang={lang} />
+            <ThemeToggle labels={{ toLight: d.nav.toLight, toDark: d.nav.toDark }} />
           </div>
         </header>
 

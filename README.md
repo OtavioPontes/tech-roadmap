@@ -33,7 +33,7 @@ Todo o conteúdo está em `src/data/`. Para mudar o site, basta editar esses arq
 | `library.ts` | Livros, treinamentos completos, certificações, pessoas de referência, blogs e newsletters |
 | `images.ts` | **Gerado** por `scripts/optimize-images.mjs` — não editar à mão |
 | `lessons.ts` | Lições: título, resumo e tópico do roadmap. O HTML de cada uma (gerado pela skill `lesson`) fica em `content/lessons/<slug>.pt.html` e `<slug>.en.html` e vira `/lessons/<slug>` e `/en/lessons/<slug>` |
-| `lessons-content.ts` | **Gerado** por `scripts/build-lessons.mjs` (roda antes de `dev` e `build`): adapta o HTML das lições ao layout e ao tema escuro — não editar à mão |
+| `lessons-content.ts` | **Gerado** por `scripts/build-lessons.mjs` (roda antes de `dev` e `build`): adapta o HTML das lições ao layout e aos temas claro e escuro — não editar à mão |
 | `types.ts` | Tipos de todos os dados acima |
 
 - **Novo artigo em um tópico:** adicione um item em `articles` do tópico em `roadmap.ts`. Ele aparece automaticamente em `/artigos`.

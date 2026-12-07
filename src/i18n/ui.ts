@@ -20,6 +20,8 @@ const pt = {
     references: "Referências",
     lessons: "Lições",
     switchTo: "Read in English",
+    toLight: "Usar tema claro",
+    toDark: "Usar tema escuro",
   },
   footer: {
     built: "Designed & Built with ❤ by",
@@ -205,6 +207,8 @@ const en: Dictionary = {
     references: "References",
     lessons: "Lessons",
     switchTo: "Ler em português",
+    toLight: "Switch to light theme",
+    toDark: "Switch to dark theme",
   },
   footer: {
     built: "Designed & Built with ❤ by",

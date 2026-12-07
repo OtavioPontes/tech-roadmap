@@ -14,20 +14,20 @@ const BOX_W = 150;
 
 const TONE: Record<Tone, string> = {
   go: "var(--blue)",
-  back: "#d9b77a",
-  fail: "#ff7b72",
+  back: "var(--sand)",
+  fail: "var(--red)",
   ok: "var(--green)",
   warn: "var(--amber)",
 };
 
 const NODE: Record<NodeState, { stroke: string; tint: number; text: string }> = {
-  idle: { stroke: "#40455f", tint: 0, text: "var(--foreground)" },
+  idle: { stroke: "var(--border-strong)", tint: 0, text: "var(--foreground)" },
   active: { stroke: TONE.go, tint: 16, text: "var(--foreground)" },
   ok: { stroke: TONE.ok, tint: 14, text: "var(--foreground)" },
   fail: { stroke: TONE.fail, tint: 18, text: "var(--foreground)" },
   undo: { stroke: TONE.back, tint: 18, text: "var(--foreground)" },
   stuck: { stroke: TONE.warn, tint: 18, text: "var(--foreground)" },
-  dim: { stroke: "#2b2e40", tint: 0, text: "var(--subtle)" },
+  dim: { stroke: "var(--border)", tint: 0, text: "var(--subtle)" },
 };
 
 /** Início (ms) de cada pacote: um depois do outro, ou junto com o anterior quando `parallel`. */
@@ -349,7 +349,7 @@ function Diagram({
           <line
             key={`${a}-${b}`}
             {...segment(byId.get(a)!, byId.get(b)!)}
-            stroke={hot ? TONE[hot] : "#40455f"}
+            stroke={hot ? TONE[hot] : "var(--border-strong)"}
             strokeWidth={hot ? 2 : 1.25}
             strokeDasharray={hot ? undefined : "4 5"}
             style={{ transition: "stroke 200ms" }}
@@ -411,7 +411,7 @@ function Node({
         {node.label[lang]}
       </text>
       {node.db && (
-        <g style={{ stroke: look.stroke === NODE.idle.stroke ? "#40455f" : look.stroke, transition: "stroke 300ms" }} fill="none" strokeWidth={1.25}>
+        <g style={{ stroke: look.stroke === NODE.idle.stroke ? "var(--border-strong)" : look.stroke, transition: "stroke 300ms" }} fill="none" strokeWidth={1.25}>
           <ellipse cx={dbx} cy={node.y - 9} rx={11} ry={4} />
           <path d={`M${dbx - 11} ${node.y - 9} v18 a11 4 0 0 0 22 0 v-18`} />
           <path d={`M${dbx - 11} ${node.y} a11 4 0 0 0 22 0`} opacity={0.6} />

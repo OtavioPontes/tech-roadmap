@@ -24,7 +24,7 @@ The look is a **clean technical document**: white page, navy ink, sand as the on
 - Each section is a bare `<section>` whose first child is `<div class="sh">` holding the icon and the section heading: the site builds its table of contents from it.
 - Scripts attach events with `addEventListener`, because the site runs them inside a function and inline `onclick="fn()"` can't see `fn`.
 - CSS selectors are plain lists: a comma inside `:is()` or `:where()` breaks the site's scoping.
-- Colours come from the tokens below, which the site maps to its dark palette.
+- Colours come from the tokens below, which the site keeps in its light theme and maps to its dark palette in the dark one.
 
 ## Tokens
 | Role | Value |

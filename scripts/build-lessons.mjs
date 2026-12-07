@@ -1,6 +1,7 @@
 // Converte as lições (HTML autocontido gerado pela skill `lesson`, tema claro) em conteúdo que
-// roda dentro do layout do site: CSS com escopo em `.lesson`, cores trocadas pela paleta escura
-// do site e as fontes do site no lugar das do Google Fonts.
+// roda dentro do layout do site: CSS com escopo em `.lesson`, cada cor da paleta trocada por uma
+// variável (`--lc-<hex>`) que vale a cor escura do site no tema escuro e a cor original no claro,
+// e as fontes do site no lugar das do Google Fonts.
 //
 // Entrada: content/lessons/<slug>.<pt|en>.html — Saída: src/data/lessons-content.ts (gerado, não editar)
 // Roda sozinho antes de `npm run dev` e `npm run build`.
@@ -48,13 +49,28 @@ const DARK = {
 };
 
 const unmapped = new Set();
-function darken(text) {
+const used = new Set();
+const varName = (hex) => `--lc-${hex.slice(1)}`;
+
+/** Troca cada cor da paleta por `var(--lc-<hex>)` (cores iguais nos dois temas ficam literais). */
+function themeColors(text) {
   return text.replace(/#(?:[0-9a-fA-F]{6}\b|fff\b|FFF\b)/g, (hex) => {
     const key = hex.length === 4 ? "#FFFFFF" : hex.toUpperCase();
-    if (DARK[key]) return DARK[key];
-    unmapped.add(key);
-    return hex;
+    if (!DARK[key]) {
+      unmapped.add(key);
+      return hex;
+    }
+    if (DARK[key] === key) return hex;
+    used.add(key);
+    return `var(${varName(key)})`;
   });
+}
+
+/** Valores das variáveis: escuro por padrão, a cor original da lição com `.light` no <html>. */
+function colorVarsCss() {
+  const keys = [...used].sort();
+  const decl = (pick) => keys.map((k) => `${varName(k)}:${pick(k)}`).join(";");
+  return `.lesson{${decl((k) => DARK[k])}}:root.light .lesson{${decl((k) => k)}}`;
 }
 
 const FONTS = [
@@ -99,7 +115,7 @@ function scopeCss(css) {
 
 // O preflight do Tailwind zera listas, links e títulos; e o site tem cabeçalho próprio.
 const SITE_CSS = `
-.lesson{background:transparent;color-scheme:dark}
+.lesson{background:transparent}
 .lesson .lesson-main{padding-top:8px}
 .lesson ul{list-style:disc}
 .lesson ol{list-style:decimal}
@@ -119,12 +135,13 @@ function convert(file) {
 
   let scoped = scopeCss(css.replace(/\/\*[\s\S]*?\*\//g, ""));
   for (const [re, to] of FONTS) scoped = scoped.replace(re, to);
-  scoped = scoped.replace(/color-scheme:\s*light/g, "color-scheme:dark");
+  // O color-scheme vem do tema do site (globals.css).
+  scoped = scoped.replace(/color-scheme:\s*light;?/g, "");
 
   return {
-    css: darken(scoped) + SITE_CSS,
-    html: darken(`<div class="lesson-main">${main[1]}</div>`),
-    scripts: scripts.map(darken),
+    css: themeColors(scoped) + SITE_CSS,
+    html: themeColors(`<div class="lesson-main">${main[1]}</div>`),
+    scripts: scripts.map(themeColors),
   };
 }
 
@@ -134,6 +151,9 @@ for (const name of readdirSync(SRC).sort()) {
   if (!m) throw new Error(`${SRC}/${name}: use <slug>.pt.html ou <slug>.en.html`);
   (content[m[1]] ??= {})[m[2]] = convert(join(SRC, name));
 }
+
+const lessonColors = colorVarsCss();
+for (const langs of Object.values(content)) for (const c of Object.values(langs)) c.css = lessonColors + c.css;
 
 writeFileSync(
   OUT,

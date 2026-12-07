@@ -1,6 +1,7 @@
 @import "tailwindcss";
 
-/* O site é sempre escuro (mesma identidade do portfólio): `dark:` vale com a classe .dark no <html>. */
+/* Escuro é o padrão (identidade do portfólio); o claro vem da classe .light no <html>, posta antes
+   da pintura pelo script do <head> (src/components/theme.tsx). `dark:` só vale com a classe .dark. */
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
@@ -12,6 +13,8 @@
   --muted: #a4a9c0;
   --subtle: #8a8fac; /* 5.6:1 no fundo, 5.1:1 na superfície (AA para texto pequeno) */
   --border: #2b2e40;
+  --border-strong: #40455f;
+  --gradient-mid: #181d2d;
 
   /* Cores do portfólio */
   --pink: #f863ab;
@@ -20,8 +23,33 @@
   --purple-soft: #a47bff;
   --green: #6ee7a8;
   --amber: #f5b84a;
+  --sand: #d9b77a; /* "volta" / compensação nas lições */
+  --red: #ff7b72;
 
   color-scheme: dark;
+}
+
+/* Tema claro: mesmas cores de destaque, escurecidas para passar AA como texto no fundo claro. */
+:root.light {
+  --background: #f6f7fb;
+  --surface: #ffffff;
+  --foreground: #16171e;
+  --muted: #4a4f66;
+  --subtle: #5d6280; /* 5.9:1 na superfície, 5.5:1 no fundo */
+  --border: #dfe2ec;
+  --border-strong: #c3c8d8;
+  --gradient-mid: #eceef8;
+
+  --pink: #c4237a;
+  --blue: #1a6aa6;
+  --purple: #6100ff;
+  --purple-soft: #6236d9;
+  --green: #17804f;
+  --amber: #93600b;
+  --sand: #8a6a3f;
+  --red: #b83a31;
+
+  color-scheme: light;
 }
 
 @theme inline {
@@ -31,16 +59,19 @@
   --color-muted: var(--muted);
   --color-subtle: var(--subtle);
   --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
   --color-pink: var(--pink);
   --color-blue: var(--blue);
   --color-purple: var(--purple);
   --color-purple-soft: var(--purple-soft);
   --color-green: var(--green);
   --color-amber: var(--amber);
+  --color-sand: var(--sand);
+  --color-red: var(--red);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-fira-code);
 
-  --background-image-site-gradient: linear-gradient(90deg, #16171e 0%, #181d2d 47.8%, #16171e 100%);
+  --background-image-site-gradient: linear-gradient(90deg, var(--background) 0%, var(--gradient-mid) 47.8%, var(--background) 100%);
 }
 
 html {
@@ -80,6 +111,9 @@ body {
 /* Brilho roxo do portfólio: reservado ao nome no hero, para continuar sendo um momento só. */
 .glow {
   text-shadow: 1px 4px 20px var(--purple);
+}
+:root.light .glow {
+  text-shadow: 1px 4px 22px color-mix(in oklab, var(--purple) 35%, transparent);
 }
 
 /* Malha sutil atrás do hero */
