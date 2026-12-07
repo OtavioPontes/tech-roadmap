@@ -5,6 +5,19 @@ import type { Lesson } from "./types";
 // Mais recente primeiro.
 export const lessons: Lesson[] = [
   {
+    slug: "idempotency",
+    title: {
+      pt: "Idempotência: repetir um pagamento sem cobrar duas vezes",
+      en: "Idempotency: retrying a payment without charging twice",
+    },
+    summary: {
+      pt: "Quando a resposta de um pagamento se perde, o app precisa tentar de novo. A idempotência faz a segunda tentativa não causar estrago.",
+      en: "When the reply to a payment gets lost, the app has to try again. Idempotency makes the second try harmless.",
+    },
+    topic: "consistencia-de-dados",
+    date: "2026-12-07",
+  },
+  {
     slug: "goroutines",
     title: { pt: "Goroutines", en: "Goroutines" },
     summary: {

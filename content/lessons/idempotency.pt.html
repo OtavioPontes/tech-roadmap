@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Idempotência: repetir sem duplicar</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&family=Oxanium:wght@600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    color-scheme: light;
+    --bg:#FFFFFF; --subtle:#F5F7F9;
+    --ink:#1B2632; --body:#263444; --muted:#4A5D72; --faint:#677A8E;
+    --line:#E3E8ED; --line2:#CBD3DB;
+    --sand-bg:#FCFAF7; --sand-bd:#E6D5C1; --sand-tx:#5B4630;
+    --terms:#5A4BD1; --terms-bg:#ECEAFB;
+    --ok:#2F8A5B; --ok-bg:#E3F3EA; --bad:#B83A31; --bad-bg:#FBE6E3;
+    --focus:#3767A8;
+    --blue:#3767A8; --amber:#946108; --purple:#5A4BD1; --green:#2F8A5B; --teal:#0E7C86; --sandc:#8A6A3F;
+    --r:4px;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--body);font:16px/1.65 Onest,system-ui,-apple-system,"Segoe UI",sans-serif}
+  main{max-width:760px;margin:0 auto;padding:48px 16px 80px}
+  h1,h2{color:var(--ink);letter-spacing:-0.03em;text-wrap:balance;margin:0}
+  h1{font-weight:700;font-size:clamp(24px,3.4vw,30px);line-height:1.2}
+  h2{font-weight:600;font-size:20px;line-height:1.3;margin:6px 0 12px}
+  .promise{color:var(--muted);margin:10px 0 28px;font-size:17px}
+  section{margin-top:44px}
+  .sh{display:flex;align-items:center;gap:10px;font:600 12px/1 Oxanium,system-ui,sans-serif;text-transform:uppercase;letter-spacing:.08em;color:var(--c)}
+  .ic{width:26px;height:26px;border-radius:var(--r);display:grid;place-items:center;background:color-mix(in srgb,var(--c) 12%,var(--bg))}
+  .ic svg{width:16px;height:16px;stroke:var(--c);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  h3{font-weight:600;font-size:17px;line-height:1.35;color:var(--ink);letter-spacing:-0.015em;margin:32px 0 10px}
+  p{margin:0 0 14px}
+  ul{padding-left:20px;margin:0 0 16px}
+  li{margin-bottom:8px}
+  .tw{overflow-x:auto;margin:8px 0 18px}
+  .tw table{min-width:640px;margin:0}
+  code,.mono{font-family:"JetBrains Mono",ui-monospace,Consolas,monospace;font-size:.9em;font-variant-numeric:tabular-nums;font-variant-ligatures:none}
+  :not(pre)>code{background:var(--subtle);border:1px solid var(--line);border-radius:var(--r);padding:1px 5px;color:var(--ink);white-space:nowrap}
+  pre{background:#0F161E;color:#D9DFE5;border-radius:var(--r);padding:14px 16px;overflow-x:auto;font:13.5px/1.6 "JetBrains Mono",ui-monospace,Consolas,monospace;font-variant-ligatures:none;margin:0 0 16px}
+  pre .k{color:#8FB4E3} pre .s{color:#E2C58F} pre .e{color:#F0A39C} pre .c{color:#7E8C9A}
+  figure{margin:16px 0 20px;border:1px solid var(--line);border-radius:var(--r);padding:12px;background:var(--bg)}
+  figure svg{display:block;width:100%;height:auto}
+  .key{background:var(--sand-bg);border:1px solid var(--sand-bd);border-radius:var(--r);padding:16px 18px;margin:20px 0}
+  .key b{display:block;color:var(--sand-tx);font-weight:600;margin-bottom:4px}
+  .key p{margin:0;color:var(--sand-tx)}
+  table{border-collapse:collapse;width:100%;margin:8px 0 18px;font-size:14.5px}
+  th,td{border:1px solid var(--line);padding:7px 10px;text-align:left;vertical-align:top}
+  th{background:var(--subtle);color:var(--ink);font-weight:500}
+  td.num{font-family:"JetBrains Mono",monospace;font-variant-numeric:tabular-nums}
+  .ok{color:var(--ok);font-weight:500} .bad{color:var(--bad);font-weight:500}
+  ul.fix{padding:0;list-style:none;margin:0 0 16px}
+  ul.fix li{border:1px solid var(--line);border-radius:var(--r);padding:10px 14px;margin-bottom:8px}
+  ul.fix li b{color:var(--ink);font-weight:500}
+  ul.fix .rm{display:block;color:var(--ok);font-size:14px;margin-top:2px}
+  :focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+  /* terms */
+  dl.terms{margin:12px 0 0}
+  dl.terms div{border-top:1px solid var(--line);padding:10px 0}
+  dl.terms dt{color:var(--terms);font-weight:500}
+  dl.terms dd{margin:2px 0 0}
+  dl.terms .avoid{color:var(--faint);font-size:14px}
+  /* check */
+  .q{border:1px solid var(--line);border-radius:var(--r);padding:14px 16px;margin-bottom:14px}
+  .q p.qt{color:var(--ink);font-weight:500;margin-bottom:10px}
+  .opt{display:block;width:100%;text-align:left;font:15px/1.45 Onest,system-ui,sans-serif;color:var(--body);background:var(--bg);border:1px solid var(--line2);border-radius:var(--r);padding:9px 12px;margin-bottom:6px;cursor:pointer}
+  .opt:hover{border-color:var(--blue)}
+  .opt.right{background:var(--ok-bg);border-color:var(--ok);color:var(--ok)}
+  .opt.wrong{background:var(--bad-bg);border-color:var(--bad);color:var(--bad)}
+  .why{display:none;margin-top:8px;color:var(--muted);font-size:15px}
+  .q.done .why{display:block}
+  .faq{margin:12px 0 0}
+  .faq div{border-top:1px solid var(--line);padding:12px 0}
+  .faq dt{color:var(--ink);font-weight:500}
+  .faq dd{margin:4px 0 0}
+  ol.src{padding-left:20px} ol.src li{margin-bottom:8px}
+  .next{display:inline-block;font-size:12px;font-weight:500;color:var(--sand-tx);background:var(--sand-bg);border:1px solid var(--sand-bd);border-radius:var(--r);padding:0 6px;margin-left:6px}
+  a{color:var(--blue)}
+  @media print{
+    .why{display:block!important}
+    main{padding-top:0}
+  }
+  svg text{font-family:Onest,system-ui,sans-serif}
+  svg text.mono{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:11px}
+  .sh+h3{margin-top:14px}
+  .q .why{margin-bottom:0}
+</style>
+</head>
+<body>
+<main>
+
+<h1>Idempotência: repetir um pagamento sem cobrar duas vezes</h1>
+<p class="promise">Quando a resposta de um pagamento se perde, o app precisa tentar de novo. A idempotência faz a segunda tentativa não causar estrago.</p>
+
+<figure aria-label="Mapa: o celular manda a tentativa 1 e a tentativa 2; a checagem de idempotência deixa só uma chegar ao serviço de pagamentos, que usa o banco de dados de pedidos e o banco">
+<svg viewBox="0 0 720 190" xmlns="http://www.w3.org/2000/svg">
+  <defs><marker id="m1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#3767A8"/></marker></defs>
+  <g font-size="14" text-anchor="middle" fill="#1B2632">
+    <rect x="10" y="42" width="100" height="60" rx="4" fill="#F5F7F9" stroke="#CBD3DB"/><text x="60" y="77">Celular</text>
+    <rect x="200" y="32" width="150" height="80" rx="4" fill="#FCFAF7" stroke="#C9A96E" stroke-width="1.5"/>
+    <text x="275" y="68" font-size="15" font-weight="600" fill="#5B4630">Idempotência</text><text x="275" y="89" font-size="12" fill="#8A6A3F">já vi esse pedido?</text>
+    <rect x="410" y="42" width="130" height="60" rx="4" fill="#fff" stroke="#CBD3DB"/><text x="475" y="77">Pagamentos</text>
+    <rect x="610" y="42" width="100" height="60" rx="4" fill="#F5F7F9" stroke="#CBD3DB"/><text x="660" y="77">Banco</text>
+    <rect x="410" y="142" width="130" height="40" rx="4" fill="#F5F7F9" stroke="#CBD3DB"/><text x="475" y="167">BD de pedidos</text>
+  </g>
+  <g stroke="#3767A8" stroke-width="1.5">
+    <line x1="110" y1="58" x2="196" y2="58" marker-end="url(#m1)"/><line x1="110" y1="88" x2="196" y2="88" marker-end="url(#m1)"/>
+    <line x1="350" y1="72" x2="406" y2="72" marker-end="url(#m1)"/><line x1="540" y1="72" x2="606" y2="72" marker-end="url(#m1)"/>
+    <line x1="475" y1="102" x2="475" y2="138" marker-end="url(#m1)"/>
+  </g>
+  <g font-size="12" fill="#3767A8" text-anchor="middle"><text x="152" y="51">tentativa 1</text><text x="152" y="105">tentativa 2</text></g>
+</svg>
+</figure>
+
+<section>
+  <div class="sh" style="--c:var(--blue)"><span class="ic"><svg viewBox="0 0 24 24"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.7 13.4a2 2 0 0 0 2 1.6h9.7a2 2 0 0 0 2-1.6L23 6H6"/></svg></span>O cenário</div>
+  <h2>O Leo paga R$ 200 de dentro de um elevador</h2>
+  <p>O Leo está comprando um tênis, pedido <code>#2087</code>. Ele toca em Pagar, e o app manda <code>POST /payments</code> para a loja. A loja pede ao banco que cobre o cartão dele.</p>
+</section>
+
+<section>
+  <div class="sh" style="--c:var(--bad)"><span class="ic"><svg viewBox="0 0 24 24"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></svg></span>O que quebra</div>
+  <h2>O sinal cai, e o Leo paga R$ 400</h2>
+<figure aria-label="A primeira requisição cobra R$ 200, mas a resposta se perde. O app tenta de novo e o banco cobra R$ 200 pela segunda vez">
+<svg viewBox="0 0 720 290" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <marker id="b2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#3767A8"/></marker>
+    <marker id="s2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#C9A96E"/></marker>
+  </defs>
+  <g stroke="#CBD3DB"><line x1="90" y1="44" x2="90" y2="280"/><line x1="350" y1="44" x2="350" y2="280"/><line x1="600" y1="44" x2="600" y2="280"/></g>
+  <g font-size="14" text-anchor="middle" fill="#1B2632">
+    <rect x="30" y="10" width="120" height="34" rx="4" fill="#F5F7F9" stroke="#CBD3DB"/><text x="90" y="32">App do Leo</text>
+    <rect x="290" y="10" width="120" height="34" rx="4" fill="#F5F7F9" stroke="#CBD3DB"/><text x="350" y="32">Loja</text>
+    <rect x="540" y="10" width="120" height="34" rx="4" fill="#F5F7F9" stroke="#CBD3DB"/><text x="600" y="32">Banco</text>
+  </g>
+  <g stroke="#3767A8" stroke-width="1.5">
+    <line x1="90" y1="80" x2="346" y2="80" marker-end="url(#b2)"/><line x1="350" y1="80" x2="526" y2="80" marker-end="url(#b2)"/>
+    <line x1="90" y1="200" x2="346" y2="200" marker-end="url(#b2)"/><line x1="350" y1="200" x2="526" y2="200" marker-end="url(#b2)"/>
+  </g>
+  <g font-size="13" text-anchor="middle">
+    <text x="220" y="72" fill="#3767A8">pagar R$ 200</text><text x="440" y="72" fill="#3767A8">cobrar</text>
+    <text x="220" y="192" fill="#3767A8">pagar R$ 200</text><text x="440" y="192" fill="#3767A8">cobrar</text>
+    <rect x="530" y="62" width="140" height="36" rx="4" fill="#fff" stroke="#CBD3DB"/><text x="600" y="85" fill="#1B2632">R$ 200 cobrados</text>
+    <rect x="530" y="182" width="140" height="36" rx="4" fill="#FBE6E3" stroke="#B83A31"/><text x="600" y="205" fill="#B83A31">R$ 200 cobrados</text>
+  </g>
+  <line x1="350" y1="125" x2="234" y2="125" stroke="#B83A31" stroke-width="1.5"/>
+  <path d="M214 118l14 14M228 118l-14 14" stroke="#B83A31" stroke-width="2"/>
+  <text x="290" y="118" font-size="13" fill="#B83A31" text-anchor="middle">“pago”</text>
+  <rect x="22" y="138" width="136" height="32" rx="4" fill="#FBE6E3" stroke="#B83A31"/><text x="90" y="159" font-size="13" fill="#B83A31" text-anchor="middle">sem resposta, repete</text>
+  <line x1="350" y1="250" x2="94" y2="250" stroke="#C9A96E" stroke-width="1.5" marker-end="url(#s2)"/>
+  <text x="220" y="242" font-size="13" fill="#8A6A3F" text-anchor="middle">“pago”</text>
+</svg>
+</figure>
+  <p>O app mostra uma compra. A fatura do cartão do Leo mostra duas.</p>
+</section>
+
+<section>
+  <div class="sh" style="--c:var(--amber)"><span class="ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01"/></svg></span>Por que quebra</div>
+  <h2>Ficar sem resposta pode significar três coisas</h2>
+<figure aria-label="Três casos parecem iguais para o app: a requisição se perdeu, a loja ainda está cobrando ou a resposta se perdeu. Repetir só é seguro no primeiro">
+<svg viewBox="0 0 720 208" xmlns="http://www.w3.org/2000/svg">
+  <defs><marker id="b3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#3767A8"/></marker></defs>
+  <g font-size="12" fill="#677A8E"><text x="10" y="16">O que aconteceu</text><text x="610" y="16" text-anchor="middle">Se o app repetir</text></g>
+  <g font-size="14" fill="#1B2632"><text x="10" y="58">A requisição se perdeu</text><text x="10" y="118">A loja ainda está cobrando</text><text x="10" y="178">A resposta se perdeu</text></g>
+  <g font-size="13" text-anchor="middle" fill="#1B2632">
+    <rect x="210" y="34" width="60" height="38" rx="4" fill="#F5F7F9" stroke="#CBD3DB"/><text x="240" y="58">App</text>
+    <rect x="210" y="94" width="60" height="38" rx="4" fill="#F5F7F9" stroke="#CBD3DB"/><text x="240" y="118">App</text>
+    <rect x="210" y="154" width="60" height="38" rx="4" fill="#F5F7F9" stroke="#CBD3DB"/><text x="240" y="178">App</text>
+    <rect x="420" y="34" width="60" height="38" rx="4" fill="#F5F7F9" stroke="#CBD3DB"/><text x="450" y="58">Loja</text>
+    <rect x="420" y="94" width="60" height="38" rx="4" fill="#F5F7F9" stroke="#CBD3DB"/><text x="450" y="118">Loja</text>
+    <rect x="420" y="154" width="60" height="38" rx="4" fill="#F5F7F9" stroke="#CBD3DB"/><text x="450" y="178">Loja</text>
+    <rect x="520" y="34" width="180" height="38" rx="4" fill="#E3F3EA" stroke="#2F8A5B"/><text x="610" y="58" fill="#2F8A5B">Leo paga R$ 200</text>
+    <rect x="520" y="94" width="180" height="38" rx="4" fill="#FBE6E3" stroke="#B83A31"/><text x="610" y="118" fill="#B83A31">Leo paga R$ 400</text>
+    <rect x="520" y="154" width="180" height="38" rx="4" fill="#FBE6E3" stroke="#B83A31"/><text x="610" y="178" fill="#B83A31">Leo paga R$ 400</text>
+  </g>
+  <g stroke="#3767A8" stroke-width="1.5"><line x1="270" y1="53" x2="332" y2="53"/><line x1="270" y1="113" x2="416" y2="113" marker-end="url(#b3)"/><line x1="270" y1="165" x2="416" y2="165" marker-end="url(#b3)"/></g>
+  <g stroke="#B83A31"><line x1="420" y1="183" x2="358" y2="183" stroke-width="1.5"/><path d="M338 46l14 14M352 46l-14 14M338 176l14 14M352 176l-14 14" stroke-width="2"/></g>
+</svg>
+</figure>
+  <p>O app não consegue diferenciar esses casos. A loja também não ajuda: a segunda requisição é idêntica à do Leo comprando outro par.</p>
+</section>
+
+<section>
+  <div class="sh" style="--c:var(--purple)"><span class="ic"><svg viewBox="0 0 24 24"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L2 12V2h10l8.6 8.6a2 2 0 0 1 0 2.8z"/><circle cx="7" cy="7" r="1.5"/></svg></span>O nome</div>
+  <h2>Idempotência</h2>
+  <p>Uma operação é <strong>idempotente</strong> quando fazê-la várias vezes tem o <a href="https://www.rfc-editor.org/rfc/rfc9110#section-9.2.2">mesmo efeito que fazê-la uma vez</a>.</p>
+  <p>“Mude o endereço para Rua das Palmeiras, 10” é idempotente: repita e o endereço continua o mesmo. “Cobre R$ 200” não é, porque cada repetição tira mais dinheiro.</p>
+  <div class="key"><b>A ideia-chave</b><p>A rede decide quantas vezes uma requisição chega. A idempotência garante que ela conte uma vez só.</p></div>
+</section>
+
+<section>
+  <div class="sh" style="--c:var(--green)"><span class="ic"><svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg></span>Como resolve</div>
+  <h2>Cada pagamento ganha a própria chave</h2>
+  <p>Antes da primeira tentativa, o app cria um código aleatório para este pagamento: a <strong>chave de idempotência</strong>. Toda nova tentativa manda a mesma chave.</p>
+<figure aria-label="As duas requisições levam a chave 7f3a. A loja cobra na primeira e devolve a resposta guardada na segunda">
+<svg viewBox="0 0 720 290" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <marker id="b4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#3767A8"/></marker>
+    <marker id="s4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#C9A96E"/></marker>
+  </defs>
+  <g stroke="#CBD3DB"><line x1="90" y1="44" x2="90" y2="280"/><line x1="350" y1="44" x2="350" y2="280"/><line x1="600" y1="44" x2="600" y2="280"/></g>
+  <g font-size="14" text-anchor="middle" fill="#1B2632">
+    <rect x="30" y="10" width="120" height="34" rx="4" fill="#F5F7F9" stroke="#CBD3DB"/><text x="90" y="32">App do Leo</text>
+    <rect x="290" y="10" width="120" height="34" rx="4" fill="#F5F7F9" stroke="#CBD3DB"/><text x="350" y="32">Loja</text>
+    <rect x="540" y="10" width="120" height="34" rx="4" fill="#F5F7F9" stroke="#CBD3DB"/><text x="600" y="32">Banco</text>
+  </g>
+  <g stroke="#3767A8" stroke-width="1.5">
+    <line x1="90" y1="80" x2="346" y2="80" marker-end="url(#b4)"/><line x1="350" y1="80" x2="526" y2="80" marker-end="url(#b4)"/>
+    <line x1="90" y1="205" x2="276" y2="205" marker-end="url(#b4)"/>
+  </g>
+  <g font-size="13" text-anchor="middle">
+    <text x="220" y="72" fill="#3767A8">pagar R$ 200, chave 7f3a</text><text x="440" y="72" fill="#3767A8">cobrar</text>
+    <text x="184" y="197" fill="#3767A8">pagar R$ 200, chave 7f3a</text>
+    <rect x="530" y="62" width="140" height="36" rx="4" fill="#fff" stroke="#CBD3DB"/><text x="600" y="85" fill="#1B2632">R$ 200 cobrados</text>
+    <rect x="280" y="104" width="140" height="36" rx="4" fill="#FCFAF7" stroke="#C9A96E"/><text x="350" y="127" fill="#5B4630">guarda 7f3a: pago</text>
+    <rect x="280" y="187" width="140" height="36" rx="4" fill="#FCFAF7" stroke="#C9A96E"/><text x="350" y="210" fill="#5B4630">7f3a: já pago</text>
+  </g>
+  <line x1="280" y1="122" x2="222" y2="122" stroke="#B83A31" stroke-width="1.5"/>
+  <path d="M200 115l14 14M214 115l-14 14" stroke="#B83A31" stroke-width="2"/>
+  <text x="250" y="115" font-size="13" fill="#B83A31" text-anchor="middle">“pago”</text>
+  <rect x="22" y="138" width="136" height="32" rx="4" fill="#FBE6E3" stroke="#B83A31"/><text x="90" y="159" font-size="13" fill="#B83A31" text-anchor="middle">sem resposta, repete</text>
+  <line x1="350" y1="256" x2="94" y2="256" stroke="#C9A96E" stroke-width="1.5" marker-end="url(#s4)"/>
+  <text x="220" y="248" font-size="13" fill="#8A6A3F" text-anchor="middle">“pago”</text>
+</svg>
+</figure>
+  <ul class="fix">
+    <li><b>A mesma chave em toda tentativa:</b> um segundo par de tênis ganha uma chave nova.<span class="rm">Resolve a dúvida entre uma nova tentativa e uma compra nova.</span></li>
+    <li><b>Resposta guardada:</b> a loja responde a nova tentativa com a resposta que já tinha dado.<span class="rm">Resolve a segunda cobrança, e o Leo finalmente vê “pago”.</span></li>
+    <li><b>Uma linha por chave:</b> o banco de dados se recusa a gravar a mesma chave duas vezes.<span class="rm">Resolve duas cópias chegando no mesmo instante.</span></li>
+  </ul>
+</section>
+
+<section>
+  <div class="sh" style="--c:var(--blue)"><span class="ic"><svg viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5 9-5zM3 13l9 5 9-5"/></svg></span>Por dentro</div>
+
+  <h3>A tabela que lembra</h3>
+  <p>A loja guarda uma linha por chave. É a chave primária que barra as duplicatas. Ela inclui o usuário, para ninguém ler a resposta de outro cliente adivinhando uma chave.</p>
+<pre><span class="k">CREATE TABLE</span> idempotency_keys (
+  user_id    <span class="k">TEXT   NOT NULL</span>,
+  key        <span class="k">TEXT   NOT NULL</span>,
+  hash       <span class="k">TEXT   NOT NULL</span>, <span class="c">-- resumo do pedido e do valor</span>
+  started_at <span class="k">BIGINT NOT NULL</span>,
+  status     <span class="k">INT</span>,             <span class="c">-- vazio até haver resposta</span>
+  body       <span class="k">TEXT</span>,
+  <span class="k">PRIMARY KEY</span> (user_id, key)
+);</pre>
+  <p>Quando chega uma requisição, a linha decide o que acontece. Os códigos de erro seguem o <a href="https://datatracker.ietf.org/doc/draft-ietf-httpapi-idempotency-key-header/">rascunho da IETF</a> para o cabeçalho <code>Idempotency-Key</code>:</p>
+  <div class="tw" tabindex="0" role="region" aria-label="O que a loja faz em cada estado da chave"><table>
+    <tr><th>O que a loja encontra</th><th>O que ela faz</th></tr>
+    <tr><td>Nenhuma linha</td><td>Cria a linha e cobra</td></tr>
+    <tr><td>Uma linha de outro pedido ou valor</td><td>Devolve <code>422</code>: o app reaproveitou uma chave por engano</td></tr>
+    <tr><td>Uma linha com resposta</td><td>Devolve a resposta guardada</td></tr>
+    <tr><td>Uma linha recente sem resposta</td><td>Devolve <code>409</code>: a primeira requisição ainda está rodando, tente daqui a pouco</td></tr>
+    <tr><td>Uma linha antiga sem resposta</td><td>Supõe que a primeira requisição caiu e assume o lugar dela</td></tr>
+  </table></div>
+
+  <h3>O código no servidor</h3>
+  <p><code>run</code> executa SQL e devolve quantas linhas mudaram. <code>get</code> devolve uma linha.</p>
+<pre><span class="k">export async function</span> pay(user, key, order) {
+  <span class="k">const</span> hash = createHash(<span class="s">'sha256'</span>)
+    .update(<span class="s">`${order.id}|${order.cents}`</span>).digest(<span class="s">'hex'</span>);
+
+  <span class="c">// 1. Reserva a chave. O banco de dados deixa uma requisição ganhar.</span>
+  <span class="k">const</span> won = run(<span class="s">`
+    INSERT INTO idempotency_keys (user_id, key, hash, started_at)
+    VALUES (?, ?, ?, ?) ON CONFLICT DO NOTHING`</span>,
+    user, key, hash, Date.now());
+
+  <span class="k">if</span> (!won) {
+    <span class="k">const</span> row = get(<span class="s">`SELECT * FROM idempotency_keys
+                     WHERE user_id = ? AND key = ?`</span>, user, key);
+    <span class="k">if</span> (row.hash !== hash) <span class="k">return</span> { status: 422, body: <span class="s">'key already used'</span> };
+    <span class="k">if</span> (row.status) <span class="k">return</span> { status: row.status, body: row.body };
+
+    <span class="c">// Sem resposta depois de 60 s: o dono caiu, então assume.</span>
+    <span class="k">const</span> tookOver = run(<span class="s">`
+      UPDATE idempotency_keys SET started_at = ?
+      WHERE user_id = ? AND key = ? AND status IS NULL AND started_at &lt; ?`</span>,
+      Date.now(), user, key, Date.now() - 60_000);
+    <span class="k">if</span> (!tookOver) <span class="k">return</span> { status: 409, body: <span class="s">'still processing'</span> };
+  }
+
+  <span class="c">// 2. Cobra. O banco também recebe uma chave.</span>
+  <span class="k">const</span> answer = <span class="k">await</span> bank.charge(order, <span class="s">`${user}:${key}`</span>);
+
+  <span class="c">// 3. Grava o pedido e a resposta juntos.</span>
+  run(<span class="s">'BEGIN'</span>);
+  <span class="k">if</span> (answer.status === 201)
+    run(<span class="s">'UPDATE orders SET paid = 1 WHERE id = ?'</span>, order.id);
+  run(<span class="s">`UPDATE idempotency_keys SET status = ?, body = ?
+       WHERE user_id = ? AND key = ?`</span>, answer.status, answer.body, user, key);
+  run(<span class="s">'COMMIT'</span>);
+  <span class="k">return</span> answer;
+}</pre>
+  <p>O passo 1 precisa ser confirmado antes de chamar o banco. Senão, uma queda apaga o único registro de que pode haver uma cobrança em andamento.</p>
+
+  <h3>O código no app</h3>
+  <p>A chave é criada quando a tela de pagamento abre. Assim, um toque duplo em Pagar manda a mesma chave duas vezes, e não duas chaves.</p>
+<pre><span class="k">async function</span> checkout(order, key) {
+  <span class="k">for</span> (<span class="k">let</span> i = 0; i &lt; 8; i++) {
+    <span class="k">try</span> {
+      <span class="k">const</span> res = <span class="k">await</span> fetch(<span class="s">'/payments'</span>, {
+        method: <span class="s">'POST'</span>,
+        headers: { <span class="s">'Idempotency-Key'</span>: key },
+        body: JSON.stringify(order),
+        signal: AbortSignal.timeout(10_000),
+      });
+      <span class="k">if</span> (res.status !== 409 &amp;&amp; res.status &lt; 500) <span class="k">return</span> res;
+    } <span class="k">catch</span> {} <span class="c">// sem resposta: dá outra volta com a mesma chave</span>
+
+    <span class="k">await</span> sleep(Math.random() * 1000 * 2 ** i);
+  }
+  <span class="k">throw new</span> Error(<span class="s">'outcome unknown'</span>);
+}</pre>
+  <p>A espera máxima dobra a cada tentativa, e a espera real é sorteada. Sem isso, todos os celulares poderiam <a href="https://stripe.com/blog/idempotency">bater no servidor que está voltando ao mesmo tempo</a>.</p>
+
+  <h3>O que acontece quando algo dá errado</h3>
+  <p><strong>Várias cópias chegam juntas.</strong> Um erro comum é consultar a chave, cobrar e só depois gravá-la. Toda cópia consulta antes de qualquer uma gravar. Foi o que aconteceu num teste com o código acima, em Node e SQLite:</p>
+  <div class="tw" tabindex="0" role="region" aria-label="Cobranças feitas por uma nova tentativa e por 20 requisições simultâneas"><table>
+    <tr><th>Servidor</th><th>Uma nova tentativa, depois da resposta</th><th>20 requisições ao mesmo tempo</th></tr>
+    <tr><td>Sem chave</td><td><span class="bad">2 cobranças</span></td><td><span class="bad">20 cobranças</span></td></tr>
+    <tr><td>Consulta, cobra, grava</td><td><span class="ok">1 cobrança</span></td><td><span class="bad">20 cobranças</span></td></tr>
+    <tr><td>Reserva primeiro (o código acima)</td><td><span class="ok">1 cobrança</span></td><td><span class="ok">1 cobrança</span>, e 19 receberam <code>409</code></td></tr>
+  </table></div>
+
+  <p><strong>O servidor cai.</strong> Em outro teste, o processo foi derrubado em três pontos, e depois uma nova tentativa assumiu:</p>
+  <div class="tw" tabindex="0" role="region" aria-label="Cobranças depois de uma queda e de uma nova tentativa"><table>
+    <tr><th>Caiu logo depois de</th><th>O banco aceita chave</th><th>O banco não tem chaves</th></tr>
+    <tr><td>reservar a chave</td><td><span class="ok">1 cobrança</span></td><td><span class="ok">1 cobrança</span></td></tr>
+    <tr><td>cobrar</td><td><span class="ok">1 cobrança</span></td><td><span class="bad">2 cobranças</span></td></tr>
+    <tr><td>gravar a resposta</td><td><span class="ok">1 cobrança</span></td><td><span class="ok">1 cobrança</span></td></tr>
+  </table></div>
+  <p>O banco de dados da loja e o banco não confirmam juntos, então a loja manda a própria chave para o banco. Se o banco não aceita chaves, pergunte a ele se a cobrança existe antes de tentar de novo. <a href="https://www.infoworld.com/article/4191741/why-an-idempotency-key-isnt-an-idempotency-guarantee.html">Ainda pode escapar uma cobrança dupla</a>, então compare também seus registros com o extrato do banco.</p>
+
+  <p><strong>A primeira requisição está lenta, não morta.</strong> Se o banco demora mais de 60 segundos, uma nova tentativa assume enquanto a primeira ainda roda, e as duas chamam o banco. Com a chave do banco, o teste terminou com 1 cobrança. Sem ela, 2.</p>
+
+  <p><strong>O cartão é recusado.</strong> O código guarda a recusa, então a mesma chave sempre recebe o mesmo “não”. Quando o Leo põe dinheiro na conta e toca em Pagar de novo, o app precisa de uma chave nova. Chave nova só é segura depois de uma resposta clara, nunca depois de silêncio.</p>
+
+  <p><strong>Uma mensagem chega duas vezes.</strong> Depois do pagamento, uma fila avisa o serviço de fidelidade para dar 200 pontos ao Leo, e muitas filas podem entregar uma mensagem mais de uma vez. Aqui tudo está num banco de dados só, então <a href="https://microservices.io/patterns/communication-style/idempotent-consumer.html">uma transação</a> basta:</p>
+<pre><span class="k">BEGIN</span>;
+<span class="c">-- id é a chave primária: uma repetição falha aqui, e vem o ROLLBACK</span>
+<span class="k">INSERT INTO</span> processed_messages (id) <span class="k">VALUES</span> (<span class="s">'payment-2087'</span>);
+<span class="k">UPDATE</span> points <span class="k">SET</span> total = total + 200 <span class="k">WHERE</span> user_id = <span class="s">'leo'</span>;
+<span class="k">COMMIT</span>;</pre>
+
+  <h3>O que custa</h3>
+  <p>Pense numa loja com 100 mil pagamentos por dia:</p>
+  <ul>
+    <li><strong>Espaço:</strong> 100 mil chaves, cada uma com uma resposta de 200 bytes, ocuparam 40 MB no SQLite. Apagá-las depois de um dia mantém a tabela perto desse tamanho.</li>
+    <li><strong>Tempo:</strong> uma escrita a mais por pagamento, a reserva. Se uma escrita leva 2 ms e o banco leva 500 ms, são 0,4% a mais.</li>
+    <li><strong>Não fazer:</strong> se 1 resposta em 1.000 se perde e o app repete, são 100 cobranças duplas por dia. A R$ 200 cada, R$ 20.000 para estornar.</li>
+  </ul>
+
+  <h3>Chave ou algo mais simples</h3>
+  <div class="tw" tabindex="0" role="region" aria-label="Formas de tornar uma operação idempotente"><table>
+    <tr><th>Solução</th><th>Exemplo</th><th>Escolha quando</th></tr>
+    <tr><td>Mandar o valor final</td><td>“Quantidade = 3”, e não “some 1”</td><td>O cliente sabe o valor final. É a opção mais simples</td></tr>
+    <tr><td>Regra única do negócio</td><td>Uma nota fiscal por pedido, com uma coluna <code>UNIQUE</code></td><td>Uma segunda é sempre um erro</td></tr>
+    <tr><td>Checagem de versão</td><td>“Altere só se ainda for a versão 4”</td><td>Várias pessoas editam o mesmo registro</td></tr>
+    <tr><td>Chave de idempotência</td><td>Pagamentos, transferências, envio de mensagem</td><td>Duas requisições iguais podem ser ambas intencionais, ou o sistema de outra empresa está envolvido</td></tr>
+  </table></div>
+
+  <h3>Ferramentas mais usadas</h3>
+  <p>Não encontrei pesquisa que classifique ferramentas de idempotência. Estes números mostram o quanto cada tecnologia é usada em geral. Os bancos de dados vêm da <a href="https://survey.stackoverflow.co/2026/technology">pesquisa do Stack Overflow de 2026</a>. O resto são downloads mensais do pacote principal no npm ou no PyPI, conferidos em dezembro de 2026.</p>
+  <div class="tw" tabindex="0" role="region" aria-label="Ferramentas de idempotência"><table>
+    <tr><th>Papel</th><th>Ferramenta</th><th>Uso</th><th>O que faz</th></tr>
+    <tr><td rowspan="3">Guardar as chaves</td><td><a href="https://www.postgresql.org/docs/current/sql-insert.html">PostgreSQL</a></td><td class="num">57,9%</td><td>Reserva com <code>ON CONFLICT DO NOTHING</code>. A chave e o pedido ficam na mesma transação</td></tr>
+    <tr><td><a href="https://redis.io/docs/latest/commands/set/">Redis</a></td><td class="num">28,3%</td><td>Reserva com <code>SET NX</code> e pode expirar chaves antigas sozinho. Uma queda <a href="https://redis.io/docs/latest/operate/oss_and_stack/management/persistence/">pode perder as últimas chaves</a></td></tr>
+    <tr><td><a href="https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/Expressions.ConditionExpressions.html">DynamoDB</a></td><td class="num">9,3%</td><td>Reserva com uma escrita que só funciona se a chave não existir</td></tr>
+    <tr><td>Código pronto</td><td><a href="https://docs.aws.amazon.com/powertools/python/latest/utilities/idempotency/">Powertools for AWS Lambda</a></td><td class="num">15,5 mi</td><td>Torna uma função Lambda idempotente com um decorator. Lembra por 1 hora por padrão</td></tr>
+    <tr><td>Cobrar cartões</td><td><a href="https://docs.stripe.com/api/idempotent_requests">Stripe</a></td><td class="num">147,9 mi</td><td>Na API v1, aceita chave em todo <code>POST</code> e a guarda por pelo menos 24 horas</td></tr>
+    <tr><td rowspan="2">Enviar mensagens</td><td><a href="https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/FIFO-queues-exactly-once-processing.html">Amazon SQS FIFO</a></td><td class="num">92,5 mi</td><td>Descarta uma mensagem enviada de novo em até 5 minutos</td></tr>
+    <tr><td><a href="https://kafka.apache.org/41/design/design/">Kafka</a></td><td class="num">22,6 mi</td><td>Descarta repetições causadas pelas novas tentativas do próprio remetente. Quem recebe ainda precisa se proteger</td></tr>
+  </table></div>
+  <p>Para começar, use o banco SQL que você já tem. Assim a chave e o pedido são gravados juntos, ou nenhum dos dois.</p>
+
+  <h3>Em produção</h3>
+  <ul>
+    <li><strong>Por quanto tempo guardar as chaves:</strong> mais tempo do que o cliente continua tentando. A Stripe guarda por pelo menos 24 horas. Brandur Leach <a href="https://brandur.org/idempotency-keys">sugere 72</a>, para que um bug publicado na sexta ainda possa ser corrigido na segunda.</li>
+    <li><strong>Quanto esperar antes de assumir:</strong> mais do que a resposta normal mais lenta do banco. São 60 segundos no código acima.</li>
+    <li><strong>O que monitorar:</strong> linhas sem resposta por vários minutos, um salto em <code>422</code> e cobranças no extrato do banco que o seu banco de dados não tem.</li>
+    <li><strong>Faça o hash só do que importa.</strong> Um time incluiu um horário que mudava a cada tentativa, e <a href="https://www.infoworld.com/article/4191741/why-an-idempotency-key-isnt-an-idempotency-guarantee.html">uma tentativa válida foi recusada</a>.</li>
+    <li><strong>Guarde a chave no celular.</strong> Se o app fecha e abre com uma chave nova, a proteção some.</li>
+    <li><strong>Chaves que se ordenam pelo tempo.</strong> A Shopify trocou UUIDs aleatórios por ULIDs num sistema movimentado, e os <a href="https://shopify.engineering/building-resilient-payment-systems">inserts passaram a levar metade do tempo</a>.</li>
+  </ul>
+</section>
+
+<section>
+  <div class="sh" style="--c:var(--teal)"><span class="ic"><svg viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.5 7.2L4 21l1.8-5.5A8 8 0 1 1 21 12z"/></svg></span>Perguntas de entrevista</div>
+  <dl class="faq">
+    <div><dt>O que é idempotência e por que ela importa?</dt><dd>É quando repetir uma operação tem o <a href="https://www.rfc-editor.org/rfc/rfc9110#section-9.2.2">mesmo efeito que fazê-la uma vez</a>. Importa porque a rede perde respostas, e o cliente precisa repetir sem saber se a primeira tentativa funcionou.</dd></div>
+    <div><dt>Como você projetaria uma API de pagamento idempotente?</dt><dd>O cliente manda uma chave única em cada pagamento e a repete em toda nova tentativa. O servidor reserva a chave no banco de dados, cobra e guarda a resposta. Uma chave repetida <a href="https://stripe.com/blog/idempotency">recebe a resposta guardada</a>. Mande também uma chave para o banco, já que o servidor pode cair entre cobrar e gravar.</dd></div>
+    <div><dt>Quais métodos HTTP são idempotentes?</dt><dd><code>GET</code>, <code>HEAD</code>, <code>OPTIONS</code>, <code>PUT</code> e <code>DELETE</code>. <a href="https://datatracker.ietf.org/doc/draft-ietf-httpapi-idempotency-key-header/"><code>POST</code> e <code>PATCH</code> não são</a>, mas uma chave pode tornar um endpoint específico idempotente. É assim que os métodos devem se comportar: um <code>PUT</code> mal escrito ainda pode quebrar a regra.</dd></div>
+    <div><dt>O segundo DELETE devolve 404. Ainda é idempotente?</dt><dd>Sim. Idempotência é sobre o efeito no servidor, e a <a href="https://www.rfc-editor.org/rfc/rfc9110#section-9.2.2">resposta pode ser diferente</a>. Depois de uma chamada ou de dez, o registro não existe mais.</dd></div>
+    <div><dt>Como tratar mensagens duplicadas de uma fila?</dt><dd>Grave o ID de cada mensagem processada na <a href="https://microservices.io/patterns/communication-style/idempotent-consumer.html">mesma transação da mudança que ela causa</a>. Se o ID já estiver lá, desfaça e ignore a mensagem.</dd></div>
+    <div><dt>Entrega exactly-once é possível?</dt><dd><a href="https://www.infoworld.com/article/4191741/why-an-idempotency-key-isnt-an-idempotency-guarantee.html">Não numa rede que falha</a>. O que dá para ter é um efeito que acontece uma vez: a mensagem pode chegar duas vezes, e quem recebe ignora a repetição. O Kafka oferece exactly-once <a href="https://kafka.apache.org/41/design/design/">entre os próprios tópicos</a>, mas outros sistemas precisam cooperar.</dd></div>
+    <div><dt>E se duas requisições com a mesma chave chegarem ao mesmo tempo?</dt><dd>Deixe uma restrição de unicidade escolher a vencedora. As duas tentam inserir a chave, e o banco de dados aceita uma. A outra recebe <a href="https://datatracker.ietf.org/doc/draft-ietf-httpapi-idempotency-key-header/"><code>409</code></a> e tenta de novo depois. Consultar a chave antes de inserir não basta.</dd></div>
+    <div><dt>E se o servidor cair depois de cobrar e antes de gravar?</dt><dd>A nova tentativa chama o banco de novo com a mesma chave do banco, e o <a href="https://brandur.org/idempotency-keys">banco não cobra outra vez</a>. Se o banco não aceita chaves, confira primeiro se a cobrança existe.</dd></div>
+    <div><dt>Por quanto tempo guardar as chaves?</dt><dd>Depende de quanto tempo os clientes continuam tentando. Para um app esperando na tela, as <a href="https://docs.stripe.com/api/idempotent_requests">24 horas que a Stripe garante</a> sobram. Se tarefas tentam por dias, guarde as chaves por mais tempo que isso. Depois que uma chave é apagada, uma tentativa atrasada conta como pagamento novo.</dd></div>
+    <div><dt>E se a mesma chave vier com dados diferentes?</dt><dd>Recuse. O rascunho da IETF diz para devolver <a href="https://datatracker.ietf.org/doc/draft-ietf-httpapi-idempotency-key-header/"><code>422</code></a>. Devolver a resposta guardada diria “pago” para um pagamento que nunca aconteceu.</dd></div>
+  </dl>
+</section>
+
+<section>
+  <div class="sh" style="--c:var(--purple)"><span class="ic"><svg viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V2H6.5A2.5 2.5 0 0 0 4 4.5z"/></svg></span>Termos</div>
+  <dl class="terms">
+    <div><dt>Idempotente</dt><dd>Que tem o mesmo efeito rodando uma vez ou muitas. <span class="avoid">Evite: “que roda uma vez só”.</span></dd></div>
+    <div><dt>Chave de idempotência</dt><dd>Código único que identifica uma operação pretendida em todas as suas tentativas. <span class="avoid">Evite: “ID da requisição”, que pode mudar a cada tentativa.</span></dd></div>
+    <div><dt>Nova tentativa (retry)</dt><dd>Outra tentativa da mesma operação. <span class="avoid">Evite: “nova requisição”.</span></dd></div>
+    <div><dt>Reserva da chave</dt><dd>A escrita que reserva uma chave para uma requisição.</dd></div>
+    <div><dt>Chave primária</dt><dd>A coluna, ou grupo de colunas, que identifica cada linha e não pode se repetir.</dd></div>
+    <div><dt>Restrição de unicidade</dt><dd>Regra do banco de dados que recusa valores repetidos.</dd></div>
+    <div><dt>Transação</dt><dd>Grupo de mudanças que são todas gravadas ou todas descartadas.</dd></div>
+    <div><dt>Commit</dt><dd>O momento em que as mudanças de uma transação ficam permanentes.</dd></div>
+    <div><dt>Rollback</dt><dd>O comando que descarta as mudanças de uma transação.</dd></div>
+    <div><dt>Hash</dt><dd>Código curto calculado a partir de dados, usado para notar quando os dados mudam.</dd></div>
+    <div><dt>Fila</dt><dd>Sistema que guarda mensagens de um serviço até outro processá-las.</dd></div>
+    <div><dt>Exactly-once</dt><dd>A promessa de que uma mensagem é processada uma vez, sem perdas nem repetições.</dd></div>
+    <div><dt>UUID</dt><dd>Identificador de 128 bits, muitas vezes aleatório, que na prática nunca se repete.</dd></div>
+    <div><dt>ULID</dt><dd>Identificador de 128 bits que começa pelo horário, então se ordena pela criação.</dd></div>
+  </dl>
+</section>
+
+<section>
+  <div class="sh" style="--c:var(--green)"><span class="ic"><svg viewBox="0 0 24 24"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg></span>Verifique</div>
+  <div class="q">
+    <p class="qt">1. Uma lâmpada inteligente pode receber cada comando duas vezes. Qual comando é seguro?</p>
+    <button class="opt" data-ok="0">“Inverta o interruptor”</button>
+    <button class="opt" data-ok="0">“Aumente o brilho em 10%”</button>
+    <button class="opt" data-ok="1">“Brilho em 60%”</button>
+    <p class="why">Ele manda o valor final, então uma repetição não muda nada. Os outros dois dependem do estado atual.</p>
+  </div>
+  <div class="q">
+    <p class="qt">2. Um app de viagens cria uma chave de idempotência nova a cada tentativa. A resposta de uma reserva se perde. O que pode acontecer?</p>
+    <button class="opt" data-ok="1">A viagem é reservada duas vezes</button>
+    <button class="opt" data-ok="0">O servidor devolve a resposta guardada</button>
+    <button class="opt" data-ok="0">O servidor devolve 422</button>
+    <p class="why">Para o servidor, chave nova é reserva nova. A chave precisa ficar a mesma até haver uma resposta clara.</p>
+  </div>
+  <div class="q">
+    <p class="qt">3. Um site de ingressos consulta a chave, vende o ingresso e depois grava a chave. Por que um cliente ainda pode levar dois ingressos?</p>
+    <button class="opt" data-ok="0">O banco de dados pode apagar a chave cedo demais</button>
+    <button class="opt" data-ok="1">Duas cópias podem consultar a chave antes que qualquer uma grave</button>
+    <button class="opt" data-ok="0">A consulta não funciona com chaves aleatórias</button>
+    <p class="why">A correção é gravar a chave primeiro e deixar a restrição de unicidade escolher a vencedora.</p>
+  </div>
+  <div class="q">
+    <p class="qt">4. Seu servidor pede um quarto a um hotel e fica sem resposta. O sistema do hotel não aceita chaves. O que você faz?</p>
+    <button class="opt" data-ok="0">Pede o quarto de novo na hora</button>
+    <button class="opt" data-ok="0">Avisa o cliente que a reserva falhou</button>
+    <button class="opt" data-ok="1">Confere se a reserva existe antes de pedir de novo</button>
+    <p class="why">Sem resposta não quer dizer sem reserva. Sem chave, o único jeito de saber é perguntar.</p>
+  </div>
+  <div class="q">
+    <p class="qt">5. Seu servidor ficou fora do ar por dois dias. Uma chave está sem resposta, e o banco só lembra chaves por 24 horas. E agora?</p>
+    <button class="opt" data-ok="0">Cobra de novo com a mesma chave do banco</button>
+    <button class="opt" data-ok="1">Procura a cobrança no banco antes de qualquer coisa</button>
+    <button class="opt" data-ok="0">Cobra de novo com uma chave nova do banco</button>
+    <p class="why">O banco pode ter esquecido a chave, então até a mesma chave poderia cobrar de novo.</p>
+  </div>
+</section>
+
+<section>
+  <div class="sh" style="--c:var(--sandc)"><span class="ic"><svg viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg></span>Fontes</div>
+  <ol class="src">
+    <li><a href="https://brandur.org/idempotency-keys">Implementing Stripe-like Idempotency Keys in Postgres</a>, Brandur Leach (em inglês). Uma implementação completa, com recuperação de quedas.<span class="next">Leia a seguir</span></li>
+    <li><a href="https://stripe.com/blog/idempotency">Designing robust and predictable APIs with idempotency</a>, Stripe (em inglês). Por que clientes repetem e como as chaves ajudam.</li>
+    <li><a href="https://datatracker.ietf.org/doc/draft-ietf-httpapi-idempotency-key-header/">The Idempotency-Key HTTP Header Field</a>, IETF (em inglês). O padrão proposto, ainda rascunho em dezembro de 2026.</li>
+    <li><a href="https://www.rfc-editor.org/rfc/rfc9110#section-9.2.2">RFC 9110, seção 9.2.2</a>, IETF (em inglês). A definição oficial para os métodos HTTP.</li>
+    <li><a href="https://aws.amazon.com/builders-library/making-retries-safe-with-idempotent-APIs/">Making retries safe with idempotent APIs</a>, AWS (em inglês). Como a Amazon projeta as próprias APIs.</li>
+    <li><a href="https://docs.stripe.com/error-low-level">Advanced error handling</a>, Stripe (em inglês). O que fazer com cada tipo de erro.</li>
+  </ol>
+</section>
+
+</main>
+<script>
+  document.querySelectorAll('.q').forEach(q => {
+    q.querySelectorAll('.opt').forEach(b => b.addEventListener('click', () => {
+      q.querySelectorAll('.opt').forEach(o => o.classList.remove('right','wrong'));
+      b.classList.add(b.dataset.ok === '1' ? 'right' : 'wrong');
+      q.querySelector('.opt[data-ok="1"]').classList.add('right');
+      q.classList.add('done');
+    }));
+  });
+</script>
+</body>
+</html>
