@@ -1,4 +1,5 @@
 import { goroutines } from "./goroutines";
+import { harnessEngineering } from "./harness-engineering";
 import { idempotency } from "./idempotency";
 import { rateLimit } from "./rate-limit";
 import { sagaPattern } from "./saga-pattern";
@@ -10,4 +11,5 @@ export const players: Record<string, PlayerScript> = {
   "rate-limit": rateLimit,
   goroutines,
   idempotency,
+  "harness-engineering": harnessEngineering,
 };

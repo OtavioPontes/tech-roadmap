@@ -5,6 +5,19 @@ import type { Lesson } from "./types";
 // Mais recente primeiro.
 export const lessons: Lesson[] = [
   {
+    slug: "harness-engineering",
+    title: {
+      pt: "Harness engineering: o que um agente de código precisa em volta do modelo",
+      en: "Harness engineering: what a coding agent needs around the model",
+    },
+    summary: {
+      pt: "Em vez de pedir para o agente tomar mais cuidado, monte em volta do modelo o que ele precisa para se orientar, se verificar e lembrar.",
+      en: "Instead of asking the agent to be more careful, build around the model what it needs to find its way, check itself and remember.",
+    },
+    topic: "agentes-de-ia",
+    date: "2026-12-10",
+  },
+  {
     slug: "delivery-framework",
     title: {
       pt: "Delivery framework: um design completo em 35 minutos",

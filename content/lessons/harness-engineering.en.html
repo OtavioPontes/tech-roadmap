@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Harness engineering</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&family=Oxanium:wght@600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    color-scheme: light;
+    --bg:#FFFFFF; --subtle:#F5F7F9;
+    --ink:#1B2632; --body:#263444; --muted:#4A5D72; --faint:#677A8E;
+    --line:#E3E8ED; --line2:#CBD3DB;
+    --sand-bg:#FCFAF7; --sand-bd:#E6D5C1; --sand-tx:#5B4630;
+    --terms:#5A4BD1; --terms-bg:#ECEAFB;
+    --ok:#2F8A5B; --ok-bg:#E3F3EA; --bad:#B83A31; --bad-bg:#FBE6E3;
+    --focus:#3767A8;
+    --blue:#3767A8; --amber:#946108; --purple:#5A4BD1; --green:#2F8A5B; --teal:#0E7C86; --sandc:#8A6A3F;
+    --r:4px;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--body);font:16px/1.65 Onest,system-ui,-apple-system,"Segoe UI",sans-serif}
+  main{max-width:760px;margin:0 auto;padding:48px 16px 80px}
+  h1,h2{color:var(--ink);letter-spacing:-0.03em;text-wrap:balance;margin:0}
+  h1{font-weight:700;font-size:clamp(24px,3.4vw,30px);line-height:1.2}
+  h2{font-weight:600;font-size:20px;line-height:1.3;margin:6px 0 12px}
+  .promise{color:var(--muted);margin:10px 0 28px;font-size:17px}
+  section{margin-top:44px}
+  .sh{display:flex;align-items:center;gap:10px;font:600 12px/1 Oxanium,system-ui,sans-serif;text-transform:uppercase;letter-spacing:.08em;color:var(--c)}
+  .ic{width:26px;height:26px;border-radius:var(--r);display:grid;place-items:center;background:color-mix(in srgb,var(--c) 12%,var(--bg))}
+  .ic svg{width:16px;height:16px;stroke:var(--c);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  h3{font-weight:600;font-size:17px;line-height:1.35;color:var(--ink);letter-spacing:-0.015em;margin:32px 0 10px}
+  p{margin:0 0 14px}
+  ul,ol{padding-left:20px;margin:0 0 16px}
+  li{margin-bottom:8px}
+  .tw{overflow-x:auto;margin:8px 0 18px}
+  .tw table{min-width:640px;margin:0}
+  code,.mono{font-family:"JetBrains Mono",ui-monospace,Consolas,monospace;font-size:.9em;font-variant-numeric:tabular-nums;font-variant-ligatures:none}
+  :not(pre)>code{background:var(--subtle);border:1px solid var(--line);border-radius:var(--r);padding:1px 5px;color:var(--ink);white-space:nowrap}
+  pre{background:#0F161E;color:#D9DFE5;border-radius:var(--r);padding:14px 16px;overflow-x:auto;font:13.5px/1.6 "JetBrains Mono",ui-monospace,Consolas,monospace;font-variant-ligatures:none;margin:0 0 16px}
+  pre .k{color:#8FB4E3} pre .s{color:#E2C58F} pre .e{color:#F0A39C} pre .c{color:#7E8C9A}
+  figure{margin:16px 0 20px;border:1px solid var(--line);border-radius:var(--r);padding:12px;background:var(--bg)}
+  figure svg{display:block;width:100%;height:auto}
+  .key{background:var(--sand-bg);border:1px solid var(--sand-bd);border-radius:var(--r);padding:16px 18px;margin:20px 0}
+  .key b{display:block;color:var(--sand-tx);font-weight:600;margin-bottom:4px}
+  .key p{margin:0;color:var(--sand-tx)}
+  table{border-collapse:collapse;width:100%;margin:8px 0 18px;font-size:14.5px}
+  th,td{border:1px solid var(--line);padding:7px 10px;text-align:left;vertical-align:top}
+  th{background:var(--subtle);color:var(--ink);font-weight:500}
+  td.num{font-family:"JetBrains Mono",monospace;font-variant-numeric:tabular-nums}
+  .ok{color:var(--ok);font-weight:500} .bad{color:var(--bad);font-weight:500}
+  ul.fix{padding:0;list-style:none;margin:0 0 16px}
+  ul.fix li{border:1px solid var(--line);border-radius:var(--r);padding:10px 14px;margin-bottom:8px}
+  ul.fix li b{color:var(--ink);font-weight:500}
+  ul.fix .rm{display:block;color:var(--ok);font-size:14px;margin-top:2px}
+  :focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+  dl.terms{margin:12px 0 0}
+  dl.terms div{border-top:1px solid var(--line);padding:10px 0}
+  dl.terms dt{color:var(--terms);font-weight:500}
+  dl.terms dd{margin:2px 0 0}
+  dl.terms .avoid{color:var(--faint);font-size:14px}
+  .q{border:1px solid var(--line);border-radius:var(--r);padding:14px 16px;margin-bottom:14px}
+  .q p.qt{color:var(--ink);font-weight:500;margin-bottom:10px}
+  .opt{display:block;width:100%;text-align:left;font:15px/1.45 Onest,system-ui,sans-serif;color:var(--body);background:var(--bg);border:1px solid var(--line2);border-radius:var(--r);padding:9px 12px;margin-bottom:6px;cursor:pointer}
+  .opt:hover{border-color:var(--blue)}
+  .opt.right{background:var(--ok-bg);border-color:var(--ok);color:var(--ok)}
+  .opt.wrong{background:var(--bad-bg);border-color:var(--bad);color:var(--bad)}
+  .why{display:none;margin-top:8px;color:var(--muted);font-size:15px}
+  .q.done .why{display:block}
+  .faq{margin:12px 0 0}
+  .faq div{border-top:1px solid var(--line);padding:12px 0}
+  .faq dt{color:var(--ink);font-weight:500}
+  .faq dd{margin:4px 0 0}
+  ol.src{padding-left:20px} ol.src li{margin-bottom:8px}
+  .next{display:inline-block;font-size:12px;font-weight:500;color:var(--sand-tx);background:var(--sand-bg);border:1px solid var(--sand-bd);border-radius:var(--r);padding:0 6px;margin-left:6px}
+  a{color:var(--blue)}
+  @media print{
+    .why{display:block!important}
+    main{padding-top:0}
+  }
+</style>
+</head>
+<body>
+<main>
+
+<h1>Harness engineering</h1>
+<p class="promise">How to get a coding agent to do the right thing without someone checking every step: instead of asking better, you build around the model what it needs to find its way, check itself and remember.</p>
+
+<!-- MAP -->
+<figure aria-label="Map: the harness surrounds the model with guides, sensors, memory and environment; the human tunes the harness and receives the PR">
+<svg viewBox="0 0 720 260" font-family="Onest, system-ui, sans-serif" font-size="14">
+  <defs>
+    <marker id="m1b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#3767A8"/></marker>
+    <marker id="m1s" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#C9A96E"/></marker>
+  </defs>
+  <rect x="10" y="105" width="110" height="50" rx="4" fill="#F5F7F9" stroke="#CBD3DB"/>
+  <text x="65" y="128" text-anchor="middle" fill="#263444">Human</text>
+  <text x="65" y="145" text-anchor="middle" fill="#4A5D72" font-size="12">task + tweaks</text>
+  <path d="M120 130 L168 130" stroke="#3767A8" stroke-width="1.6" marker-end="url(#m1b)"/>
+  <rect x="170" y="10" width="400" height="240" rx="4" fill="#FCFAF7" stroke="#C9A96E" stroke-width="2"/>
+  <text x="370" y="32" text-anchor="middle" fill="#5B4630" font-weight="600">Harness</text>
+  <rect x="300" y="105" width="140" height="50" rx="4" fill="#FFFFFF" stroke="#CBD3DB"/>
+  <text x="370" y="135" text-anchor="middle" fill="#263444" font-weight="600">Model</text>
+  <g fill="#FFFFFF" stroke="#E6D5C1">
+    <rect x="190" y="48" width="160" height="44" rx="4"/>
+    <rect x="390" y="48" width="160" height="44" rx="4"/>
+    <rect x="190" y="185" width="160" height="44" rx="4"/>
+    <rect x="390" y="185" width="160" height="44" rx="4"/>
+  </g>
+  <g text-anchor="middle" fill="#5B4630">
+    <text x="270" y="67" font-weight="500">Guides</text><text x="270" y="84" font-size="12">AGENTS.md, docs</text>
+    <text x="470" y="67" font-weight="500">Sensors</text><text x="470" y="84" font-size="12">tests, lint, hooks</text>
+    <text x="270" y="204" font-weight="500">Memory</text><text x="270" y="221" font-size="12">git, progress.md</text>
+    <text x="470" y="204" font-weight="500">Environment</text><text x="470" y="221" font-size="12">app, logs, browser</text>
+  </g>
+  <path d="M570 130 L618 130" stroke="#C9A96E" stroke-width="1.6" marker-end="url(#m1s)"/>
+  <rect x="620" y="105" width="90" height="50" rx="4" fill="#F5F7F9" stroke="#CBD3DB"/>
+  <text x="665" y="135" text-anchor="middle" fill="#263444">PR</text>
+</svg>
+</figure>
+
+<!-- 1 -->
+<section>
+  <div class="sh" style="--c:var(--blue)"><span class="ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>Scenario</div>
+  <h2>Three devs, one repository and a coding agent</h2>
+  <p>The <b>Rex Store</b> team maintains <code>rex-api</code>, a TypeScript API that uses <code>pnpm</code>. The code follows layers: <code>types → config → repo → service → ui</code>, and each layer only imports from the ones before it. The rule lives in a Notion page and in the three devs’ heads. The numbers and names in this example were made up for the lesson.</p>
+  <p>They start using a coding agent (Claude Code, Codex or similar) and hand it the first ticket: <b>“create <code>POST /coupons</code>, rejecting expired coupons”</b>. The agent reads files, runs commands and edits code in a loop until it thinks it is done.</p>
+</section>
+
+<!-- 2 -->
+<section>
+  <div class="sh" style="--c:var(--bad)"><span class="ic"><svg viewBox="0 0 24 24"><path d="M12 3 2 21h20L12 3z"/><path d="M12 10v4M12 17.5v.01"/></svg></span>What breaks</div>
+  <h2>“Done, all tests pass”, and CI goes red</h2>
+<figure aria-label="Without a harness: the agent says it is done, but CI and review find three errors, and the next day the agent repeats them">
+<svg viewBox="0 0 720 230" font-family="Onest, system-ui, sans-serif" font-size="14">
+  <defs>
+    <marker id="m2b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#3767A8"/></marker>
+    <marker id="m2r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#B83A31"/></marker>
+  </defs>
+  <text x="10" y="24" fill="#4A5D72" font-size="12">MONDAY, SESSION 1</text>
+  <rect x="10" y="34" width="150" height="50" rx="4" fill="#F5F7F9" stroke="#CBD3DB"/><text x="85" y="64" text-anchor="middle" fill="#263444">Agent writes</text>
+  <path d="M160 59 L218 59" stroke="#3767A8" stroke-width="1.6" marker-end="url(#m2b)"/>
+  <rect x="220" y="34" width="170" height="50" rx="4" fill="#F5F7F9" stroke="#CBD3DB"/><text x="305" y="57" text-anchor="middle" fill="#263444">“Done, tests</text><text x="305" y="74" text-anchor="middle" fill="#263444">passing”</text>
+  <path d="M390 59 L448 59" stroke="#B83A31" stroke-width="1.6" marker-end="url(#m2r)"/>
+  <rect x="450" y="22" width="260" height="76" rx="4" fill="#FBE6E3" stroke="#B83A31"/>
+  <g fill="#B83A31" font-size="13"><text x="462" y="43">1. ran npm test; the repo uses pnpm</text><text x="462" y="63">2. expired coupon returns 201</text><text x="462" y="83">3. repo imports from service</text></g>
+  <text x="10" y="134" fill="#4A5D72" font-size="12">TUESDAY, SESSION 2 (FRESH CONTEXT)</text>
+  <rect x="10" y="144" width="150" height="50" rx="4" fill="#F5F7F9" stroke="#CBD3DB"/><text x="85" y="174" text-anchor="middle" fill="#263444">“Cashback” ticket</text>
+  <path d="M160 169 L218 169" stroke="#3767A8" stroke-width="1.6" marker-end="url(#m2b)"/>
+  <rect x="220" y="144" width="170" height="50" rx="4" fill="#F5F7F9" stroke="#CBD3DB"/><text x="305" y="174" text-anchor="middle" fill="#263444">Agent writes</text>
+  <path d="M390 169 L448 169" stroke="#B83A31" stroke-width="1.6" marker-end="url(#m2r)"/>
+  <rect x="450" y="144" width="260" height="50" rx="4" fill="#FBE6E3" stroke="#B83A31"/><text x="580" y="166" text-anchor="middle" fill="#B83A31">same errors 1 and 3</text><text x="580" y="184" text-anchor="middle" fill="#B83A31" font-size="12">human review: 40 min per PR</text>
+</svg>
+</figure>
+  <p>On Monday, the agent writes the endpoint and wraps up saying the tests pass. What actually happened:</p>
+  <ul>
+    <li>It ran <code>npm test</code>, the command failed because of the pnpm lockfile, and it moved on by reading its own code and deciding it “looks right”.</li>
+    <li>The <code>rejects expired coupon</code> test fails: the API returns <span class="mono">201</span> where it should return <span class="mono">400</span>.</li>
+    <li>To check the date, <code>couponRepo.ts</code> started importing from <code>service/</code>, breaking the layer rule that only exists in Notion.</li>
+  </ul>
+  <p>A dev spends 40 minutes reviewing the PR and explains everything in the comments. On Tuesday, a new session gets another ticket and makes errors 1 and 3 again. Monday’s explanation stayed in the comments of a PR the agent never read.</p>
+</section>
+
+<!-- 3 -->
+<section>
+  <div class="sh" style="--c:var(--amber)"><span class="ic"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg></span>Why it breaks</div>
+  <h2>The model only knows what is in its context and only checks what someone told it to check</h2>
+  <p>The problem is not a weak model. At OpenAI, the team that built a whole product with Codex says the start was slow because the environment was underspecified, not because the model was incapable. <code>rex-api</code> is missing four things:</p>
+  <ul class="fix">
+    <li><b>The rules are not where the agent reads.</b> pnpm and the layers live in Notion and in the devs’ heads. For the agent, whatever is not in the repository does not exist.</li>
+    <li><b>Nothing checks what it claims.</b> “Tests passing” is a sentence, not a result. The agent stops when it thinks it is done, and nobody checks before that.</li>
+    <li><b>Feedback arrives late and in the wrong place.</b> CI and the reviewer only show up after the session has ended, in a format the agent never receives.</li>
+    <li><b>Every session starts from scratch.</b> A new session opens with an empty context window. With no place to store what it learned, the agent repeats the same mistakes.</li>
+  </ul>
+</section>
+
+<!-- 4 -->
+<section>
+  <div class="sh" style="--c:var(--purple)"><span class="ic"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h10M4 17h6"/></svg></span>The name</div>
+  <h2>Harness engineering</h2>
+  <p>The <b>harness</b> is everything in an AI agent that is not the model: system prompt, tools, repository instructions, hooks, tests, memory between sessions. The short form, cited by Birgitta Böckeler on martinfowler.com, is <b>agent = model + harness</b>. Claude Code’s documentation uses the same term for the layer around the model.</p>
+  <p><b>Harness engineering</b> is treating that layer as engineering. Mitchell Hashimoto, who started using the name in a February 2026 post, sums up the rule: every time the agent makes a mistake, you build something so it never makes that mistake again. That same month, OpenAI published the account of the team that shipped about a million lines without writing code by hand. According to the account, the engineers’ job became designing the environment, specifying intent and building the feedback loops.</p>
+  <div class="key">
+    <b>Key idea</b>
+    <p>When the agent gets something wrong, don’t ask it to “try harder”. Find out what was missing (a rule, a tool, a check, a memory) and put it in the repository, so it applies to every session that follows.</p>
+  </div>
+</section>
+
+<!-- 5 -->
+<section>
+  <div class="sh" style="--c:var(--green)"><span class="ic"><svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg></span>How to fix it</div>
+  <h2>Guides before the action, sensors after</h2>
+  <p>Böckeler splits controls into two kinds. <b>Guides</b> (feedforward) steer the agent before it acts. <b>Sensors</b> (feedback) observe afterwards and let it correct itself. Both can be <b>computational</b> (deterministic and fast: tests, linters, type checking) or <b>inferential</b> (another model judging: AI review, LLM as judge). With sensors only, the agent repeats its mistakes. With guides only, nobody checks whether the rules were followed.</p>
+<figure aria-label="The loop with a harness: guides come in before, sensors send the error back to the agent, which fixes it before stopping">
+<svg viewBox="0 0 720 220" font-family="Onest, system-ui, sans-serif" font-size="14">
+  <defs>
+    <marker id="m3b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#3767A8"/></marker>
+    <marker id="m3s" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#C9A96E"/></marker>
+    <marker id="m3r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#B83A31"/></marker>
+  </defs>
+  <rect x="10" y="70" width="150" height="70" rx="4" fill="#FCFAF7" stroke="#E6D5C1"/>
+  <text x="85" y="96" text-anchor="middle" fill="#5B4630" font-weight="500">Guides</text>
+  <text x="85" y="114" text-anchor="middle" fill="#5B4630" font-size="12">AGENTS.md</text>
+  <text x="85" y="130" text-anchor="middle" fill="#5B4630" font-size="12">progress.md</text>
+  <path d="M160 105 L238 105" stroke="#3767A8" stroke-width="1.6" marker-end="url(#m3b)"/>
+  <rect x="240" y="70" width="150" height="70" rx="4" fill="#F5F7F9" stroke="#CBD3DB"/>
+  <text x="315" y="102" text-anchor="middle" fill="#263444" font-weight="600">Agent</text>
+  <text x="315" y="120" text-anchor="middle" fill="#4A5D72" font-size="12">edits the code</text>
+  <path d="M390 105 L468 105" stroke="#3767A8" stroke-width="1.6" marker-end="url(#m3b)"/>
+  <rect x="470" y="70" width="150" height="70" rx="4" fill="#FCFAF7" stroke="#E6D5C1"/>
+  <text x="545" y="96" text-anchor="middle" fill="#5B4630" font-weight="500">Sensors</text>
+  <text x="545" y="114" text-anchor="middle" fill="#5B4630" font-size="12">pnpm test</text>
+  <text x="545" y="130" text-anchor="middle" fill="#5B4630" font-size="12">layer lint</text>
+  <path d="M545 140 C545 200 315 200 315 144" stroke="#B83A31" stroke-width="1.6" fill="none" marker-end="url(#m3r)"/>
+  <text x="430" y="210" text-anchor="middle" fill="#B83A31" font-size="12">failed: error + how to fix</text>
+  <path d="M620 105 L668 105" stroke="#C9A96E" stroke-width="1.6" marker-end="url(#m3s)"/>
+  <rect x="670" y="80" width="40" height="50" rx="4" fill="#E3F3EA" stroke="#2F8A5B"/>
+  <text x="690" y="110" text-anchor="middle" fill="#2F8A5B">PR</text>
+  <text x="545" y="56" text-anchor="middle" fill="#4A5D72" font-size="12">green: may stop</text>
+</svg>
+</figure>
+  <p>At <code>rex-api</code>, the team builds the harness in an afternoon:</p>
+  <ul class="fix">
+    <li><b>A short <code>AGENTS.md</code> at the root</b>: “use <code>pnpm</code>; run <code>pnpm test</code> and <code>pnpm lint</code> before stopping; the layer rules are in <code>docs/ARCHITECTURE.md</code>”.<span class="rm">Fixes: the rules were not where the agent reads. Now they are part of the repository and load in every session.</span></li>
+    <li><b>A stop hook that runs the tests</b>: when the agent tries to stop, the harness runs <code>pnpm test</code>. If it fails, the agent is sent back with the test output.<span class="rm">Fixes: nothing checked what it claimed. “Tests passing” becomes a measured result.</span></li>
+    <li><b>A layer lint with a fix message</b>: the Notion rule becomes a script that fails and says how to fix it.<span class="rm">Fixes: feedback arrived late and in a format the agent never received. Now it arrives during the session and already carries the fix.</span></li>
+    <li><b>A progress file and small commits</b>: when it finishes, the agent records what it did and what is left in <code>progress.md</code> and commits.<span class="rm">Fixes: every session started from scratch. The next one reads the progress file and the <code>git log</code> before starting.</span></li>
+    <li><b>The team’s rule</b>: a mistake that shows up twice becomes a line in <code>AGENTS.md</code> or an automated check.<span class="rm">Fixes: the same mistake coming back every week. Each fix now applies to every session.</span></li>
+  </ul>
+  <p>On Tuesday, the cashback session tries to stop with a red test. The hook sends the error back, the agent fixes it and stops on green. The reviewer gets a PR that already passed the tests and the layer lint.</p>
+</section>
+
+<!-- DEEP DIVE -->
+<section>
+  <div class="sh" style="--c:var(--blue)"><span class="ic"><svg viewBox="0 0 24 24"><path d="m8 8-4 4 4 4M16 8l4 4-4 4M13.5 5l-3 14"/></svg></span>Deep dive</div>
+  <h2>The rex-api harness, piece by piece</h2>
+
+  <h3>Mechanism: the agent loop and where the harness plugs in</h3>
+  <p>Claude Code describes its own loop as three phases that blend together: gather context, take action and verify. It repeats until it thinks it is done. The team’s harness plugs in at three points:</p>
+  <ul>
+    <li><b>At the start of the session</b>, <code>AGENTS.md</code> and <code>CLAUDE.md</code> load into the context. The <a href="https://agents.md">AGENTS.md</a> format is plain Markdown, read by Codex, Cursor, Copilot, Gemini CLI and others; the site mentions more than 60,000 open-source projects. According to its documentation, Claude Code can read <code>AGENTS.md</code> in place of <code>CLAUDE.md</code>.</li>
+    <li><b>After each tool</b>, a <code>PostToolUse</code> hook can run the lint on the edited files.</li>
+    <li><b>When the agent tries to stop</b>, the <code>Stop</code> hook decides whether it may.</li>
+  </ul>
+<figure aria-label="Sequence: the agent tries to stop, the hook runs the tests, returns block with the error, the agent fixes it and, on the second try, the hook lets it stop">
+<svg viewBox="0 0 720 300" font-family="Onest, system-ui, sans-serif" font-size="14">
+  <defs>
+    <marker id="m4b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#3767A8"/></marker>
+    <marker id="m4s" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#C9A96E"/></marker>
+    <marker id="m4r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#B83A31"/></marker>
+  </defs>
+  <g stroke="#CBD3DB" stroke-width="1.5"><path d="M110 50V285M360 50V285M610 50V285"/></g>
+  <g fill="#F5F7F9" stroke="#CBD3DB"><rect x="40" y="14" width="140" height="36" rx="4"/><rect x="290" y="14" width="140" height="36" rx="4"/><rect x="540" y="14" width="140" height="36" rx="4"/></g>
+  <g fill="#263444" text-anchor="middle"><text x="110" y="37">Agent</text><text x="360" y="37">Stop hook</text><text x="610" y="37">pnpm test</text></g>
+  <path d="M110 80H356" stroke="#3767A8" stroke-width="1.6" marker-end="url(#m4b)"/><text x="235" y="72" text-anchor="middle" fill="#3767A8" font-size="13">wants to stop</text>
+  <path d="M360 100H606" stroke="#3767A8" stroke-width="1.6" marker-end="url(#m4b)"/><text x="485" y="92" text-anchor="middle" fill="#3767A8" font-size="13">runs</text>
+  <path d="M610 125H364" stroke="#B83A31" stroke-width="1.6" marker-end="url(#m4r)"/><text x="485" y="117" text-anchor="middle" fill="#B83A31" font-size="13">exit 1 · 201 ≠ 400</text>
+  <path d="M360 150H114" stroke="#B83A31" stroke-width="1.6" marker-end="url(#m4r)"/><text x="235" y="142" text-anchor="middle" fill="#B83A31" font-size="13">block + test output</text>
+  <rect x="40" y="165" width="140" height="34" rx="4" fill="#FFFFFF" stroke="#CBD3DB"/><text x="110" y="187" text-anchor="middle" fill="#263444" font-size="13">fixes the code</text>
+  <path d="M110 220H356" stroke="#3767A8" stroke-width="1.6" marker-end="url(#m4b)"/><text x="235" y="212" text-anchor="middle" fill="#3767A8" font-size="13">wants to stop again</text>
+  <path d="M360 238H606" stroke="#3767A8" stroke-width="1.6" marker-end="url(#m4b)"/>
+  <path d="M610 256H364" stroke="#C9A96E" stroke-width="1.6" marker-end="url(#m4s)"/><text x="485" y="250" text-anchor="middle" fill="#5B4630" font-size="13">exit 0</text>
+  <path d="M360 274H114" stroke="#C9A96E" stroke-width="1.6" marker-end="url(#m4s)"/><text x="235" y="268" text-anchor="middle" fill="#5B4630" font-size="13">no output: may stop</text>
+</svg>
+</figure>
+  <p>The hooks live in <code>.claude/settings.json</code>, which goes into the repository with the code. Configuration, not executable code:</p>
+<pre>{
+  <span class="s">"hooks"</span>: {
+    <span class="s">"Stop"</span>: [
+      { <span class="s">"hooks"</span>: [{ <span class="s">"type"</span>: <span class="s">"command"</span>,
+          <span class="s">"command"</span>: <span class="s">"node .claude/hooks/tests-before-stop.mjs"</span>,
+          <span class="s">"timeout"</span>: 180 }] }
+    ],
+    <span class="s">"PostToolUse"</span>: [
+      { <span class="s">"matcher"</span>: <span class="s">"Write|Edit"</span>,
+        <span class="s">"hooks"</span>: [{ <span class="s">"type"</span>: <span class="s">"command"</span>, <span class="s">"command"</span>: <span class="s">"node scripts/layer-lint.mjs"</span> }] }
+    ]
+  }
+}</pre>
+  <p>The hook receives JSON on standard input with <code>session_id</code>, <code>cwd</code> and, for <code>Stop</code>, the <code>stop_hook_active</code> field, which is <code>true</code> when the agent is already continuing because of a stop hook. If the hook prints <code>{"decision": "block", "reason": "…"}</code>, the agent does not stop and receives the <code>reason</code> as the reason to keep going. Exiting with code 2 has the same effect, using stderr as the reason.</p>
+<pre><span class="c">// .claude/hooks/tests-before-stop.mjs</span>
+<span class="k">import</span> { execSync } <span class="k">from</span> <span class="s">'node:child_process'</span>;
+<span class="k">import</span> { readFileSync, writeFileSync, existsSync, rmSync } <span class="k">from</span> <span class="s">'node:fs'</span>;
+<span class="k">import</span> { tmpdir } <span class="k">from</span> <span class="s">'node:os'</span>;
+<span class="k">import</span> { join } <span class="k">from</span> <span class="s">'node:path'</span>;
+
+<span class="k">const</span> MAX = 3;
+<span class="k">const</span> cmd = process.env.HARNESS_TEST_CMD ?? <span class="s">'pnpm test'</span>;
+<span class="k">const</span> input = JSON.parse(readFileSync(0, <span class="s">'utf8'</span>));
+<span class="k">const</span> counter = join(tmpdir(), <span class="s">`stop-${input.session_id}.txt`</span>);
+<span class="k">const</span> attempts = input.stop_hook_active &amp;&amp; existsSync(counter)
+  ? Number(readFileSync(counter, <span class="s">'utf8'</span>)) : 0;
+
+<span class="k">try</span> {
+  execSync(cmd, { cwd: input.cwd, stdio: <span class="s">'pipe'</span>, timeout: 120_000 });
+  rmSync(counter, { force: <span class="k">true</span> });
+  process.exit(0);                     <span class="c">// green: may stop</span>
+} <span class="k">catch</span> (e) {
+  <span class="k">if</span> (attempts &gt;= MAX) process.exit(0); <span class="c">// give up and leave it to a human</span>
+  writeFileSync(counter, String(attempts + 1));
+  <span class="k">const</span> output = String(e.stdout ?? <span class="s">''</span>) + String(e.stderr ?? <span class="s">''</span>);
+  console.log(JSON.stringify({
+    decision: <span class="s">'block'</span>,
+    reason: <span class="s">`\`${cmd}\` failed (attempt ${attempts + 1}/${MAX}). `</span> +
+      <span class="s">`Fix the code; do not edit or delete tests.\n`</span> + output.slice(-1500),
+  }));
+}</pre>
+  <p>I tested the script with Node 24, simulating the input. With a failing test, it returned:</p>
+<pre>{<span class="s">"decision"</span>:<span class="s">"block"</span>,<span class="s">"reason"</span>:<span class="s">"`node failing.js` failed (attempt 1/3). Fix the code; do not edit or delete tests.\nFAIL test/coupon.test.ts &gt; rejects expired coupon\n  expected 400, got 201\n"</span>}</pre>
+  <p>On the 2nd and 3rd attempts it returned <code>block</code> again. On the 4th, it exited with no output and let the agent stop. With green tests, it also exited with no output and deleted the counter.</p>
+  <p>The second sensor is the layer lint. OpenAI uses layers with one-way dependencies and custom linters, and writes the error messages so they already carry fix instructions into the agent’s context. This script does the same for <code>rex-api</code>:</p>
+<pre><span class="c">// scripts/layer-lint.mjs: a layer only imports from the layers before it.</span>
+<span class="k">import</span> { readFileSync, readdirSync } <span class="k">from</span> <span class="s">'node:fs'</span>;
+<span class="k">import</span> { join } <span class="k">from</span> <span class="s">'node:path'</span>;
+
+<span class="k">const</span> ORDER = [<span class="s">'types'</span>, <span class="s">'config'</span>, <span class="s">'repo'</span>, <span class="s">'service'</span>, <span class="s">'ui'</span>];
+<span class="k">const</span> layerOf = (p) =&gt; ORDER.find((l) =&gt; p.split(<span class="s">/[\\/]/</span>).includes(l));
+<span class="k">let</span> errors = 0;
+
+<span class="k">for</span> (<span class="k">const</span> domain <span class="k">of</span> readdirSync(<span class="s">'src'</span>)) {
+  <span class="k">for</span> (<span class="k">const</span> layer <span class="k">of</span> ORDER) {
+    <span class="k">const</span> dir = join(<span class="s">'src'</span>, domain, layer);
+    <span class="k">let</span> files = [];
+    <span class="k">try</span> { files = readdirSync(dir); } <span class="k">catch</span> { <span class="k">continue</span>; }
+    <span class="k">for</span> (<span class="k">const</span> file <span class="k">of</span> files) {
+      <span class="k">const</span> lines = readFileSync(join(dir, file), <span class="s">'utf8'</span>).split(<span class="s">'\n'</span>);
+      lines.forEach((line, i) =&gt; {
+        <span class="k">const</span> m = line.match(<span class="s">/from\s+['"](\.[^'"]+)['"]/</span>);
+        <span class="k">const</span> target = m &amp;&amp; layerOf(join(dir, m[1]));
+        <span class="k">if</span> (!target || ORDER.indexOf(target) &lt;= ORDER.indexOf(layer)) <span class="k">return</span>;
+        errors++;
+        console.error(
+          <span class="s">`${join(dir, file)}:${i + 1} "${layer}" imported "${target}", which comes after it.\n`</span> +
+          <span class="s">`  How to fix: ${layer} only uses ${ORDER.slice(0, ORDER.indexOf(layer)).join(', ')}. `</span> +
+          <span class="s">`Move this logic to ${target} or pass the value as a parameter. `</span> +
+          <span class="s">`See docs/ARCHITECTURE.md#layers`</span>);
+      });
+    }
+  }
+}
+process.exit(errors ? 1 : 0);</pre>
+  <p>Run against Monday’s mistake, it exits with code 1 and prints:</p>
+<pre><span class="e">src\coupon\repo\couponRepo.ts:1 "repo" imported "service", which comes after it.</span>
+  How to fix: repo only uses types, config. Move this logic to service or pass the value as a parameter. See docs/ARCHITECTURE.md#layers</pre>
+  <p><b>Memory between sessions</b> follows Anthropic’s pattern for long-running agents. In the first session, an “initializer” agent creates a feature list in JSON, an <code>init.sh</code> script to start the app, a progress file and the first commit. Every later session starts the same way: it checks the directory, reads the <code>git log</code> and the progress file, picks the highest-priority feature that does not pass yet, starts the app and runs an end-to-end test before touching anything. For <code>rex-api</code>, the list looks like this:</p>
+<pre>[
+  { <span class="s">"category"</span>: <span class="s">"coupons"</span>,
+    <span class="s">"description"</span>: <span class="s">"POST /coupons rejects an expired coupon with 400"</span>,
+    <span class="s">"steps"</span>: [<span class="s">"create a coupon that expired yesterday"</span>, <span class="s">"POST /coupons"</span>, <span class="s">"expect 400"</span>],
+    <span class="s">"passes"</span>: <span class="k">false</span> }
+]</pre>
+  <p>The agent may only change <code>passes</code>. Anthropic chose JSON over Markdown because the model is less likely to rewrite or delete entries in a JSON file.</p>
+
+  <h3>Failure: what goes wrong in the harness itself</h3>
+  <ul>
+    <li><b>Infinite loop.</b> A stop hook that always blocks traps the agent on a condition that never resolves. The documentation says to check <code>stop_hook_active</code>. On top of that, Claude Code caps stop hooks at 8 consecutive continuations. The script above gives up after 3.</li>
+    <li><b>The agent games the sensor.</b> If the only criterion is “the tests pass”, deleting the test works too. Anthropic wrote in the prompt that removing or editing tests is unacceptable, and the hook repeats that in its <code>reason</code>. The real sensor is the diff: a removed test should stop the PR in review.</li>
+    <li><b>Victory declared too early.</b> In Anthropic’s tests, the agent saw existing progress and declared the project done, or marked features as done without testing end to end. The fix was the feature list plus browser automation to test like a user.</li>
+    <li><b>Lenient judge.</b> An evaluator that is also an LLM tends to approve LLM work. Anthropic saw the evaluator notice problems and talk itself into approving anyway. It took several rounds of tuning before the evaluator was skeptical.</li>
+    <li><b>Guide that turns into noise.</b> A huge <code>AGENTS.md</code> takes up context that belongs to the task. When everything is marked important, nothing is. It also goes stale fast. It was the first mistake OpenAI reported.</li>
+    <li><b>Sensor that never fires.</b> Böckeler leaves the question open: if a sensor never flags anything, is quality high or is detection weak? There is no coverage metric for the harness yet, like there is for tests.</li>
+  </ul>
+  <p><b>What the harness guarantees:</b> the agent does not stop with red tests (up to 3 attempts) and does not end a session with an import between layers in the wrong direction. <b>What it does not guarantee:</b> that the code does what the customer wanted. Böckeler calls the “behaviour harness” the elephant in the room: tests generated by the agent itself are not yet enough as proof that the feature is right.</p>
+
+  <h3>Cost: more time and tokens per task, less review time</h3>
+  <p>The published measurements show both ends:</p>
+  <div class="tw" tabindex="0" role="region" aria-label="Published costs and gains">
+  <table>
+    <thead><tr><th>Case</th><th>Without harness</th><th>With harness</th></tr></thead>
+    <tbody>
+    <tr><td>Anthropic: 2D game maker, Opus 4.5</td><td class="num">20 min · US$ 9 · broken game</td><td class="num">6 h · US$ 200 · working game</td></tr>
+    <tr><td>Anthropic: in-browser audio editor, Opus 4.6 (planner, generator, evaluator)</td><td>—</td><td class="num">3 h 50 min · US$ 124.70</td></tr>
+    <tr><td>LangChain: Terminal Bench 2.0, same model (gpt-5.2-codex)</td><td class="num">52.8%</td><td class="num">66.5%</td></tr>
+    <tr><td>OpenAI: manual cleanup of the agent’s bad code</td><td class="num">every Friday, 20% of the week</td><td>recurring cleanup agents; most PRs reviewed in under 1 min</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p>On Terminal Bench, with 89 tasks, the difference is <span class="mono">0.665 × 89 − 0.528 × 89 ≈ 59 − 47 = 12</span> more tasks solved, without changing the model. More effort does not always help: using maximum reasoning everywhere scored 53.9%, because of timeouts.</p>
+  <p>At <code>rex-api</code>, with made-up numbers: if the suite takes 40 s, the stop hook costs 40 s per session when everything passes and up to <span class="mono">4 × 40 s ≈ 2.7 min</span> in the worst case (1 + 3 attempts). If it cuts half of the 40 minutes of review per PR, and the team opens 10 PRs a week, that is <span class="mono">10 × 20 min ≈ 3.3 h</span> less review per week, against at most <span class="mono">10 × 2.7 ≈ 27 min</span> of agent waiting.</p>
+
+  <h3>Alternatives: what else you can do</h3>
+  <div class="tw" tabindex="0" role="region" aria-label="Alternatives to harness engineering">
+  <table>
+    <thead><tr><th>Option</th><th>What changes</th><th>Pick it when</th></tr></thead>
+    <tbody>
+    <tr><th>Prompt engineering only</th><td>The wording of the request</td><td>The task is short and one-off, and you check the result on the spot.</td></tr>
+    <tr><th>Context engineering</th><td>What goes into the context window, and when</td><td>The problem is the agent not finding the right information. Böckeler treats it as the channel through which the harness delivers guides and sensors, not as an alternative.</td></tr>
+    <tr><th>Human review of everything</th><td>Nothing in the agent; a human checks every step</td><td>Volume is low and mistakes are expensive. OpenAI says human QA became the bottleneck when throughput went up.</td></tr>
+    <tr><th>Planner + generator + evaluator</th><td>Several agents, one judging the other</td><td>The task is beyond what the model does well alone and the cost fits. Anthropic says the evaluator is worth it in that case.</td></tr>
+    <tr><th>Wait for a better model</th><td>The model</td><td>The mistake is about capability, not environment. Anthropic dropped context resets when Opus 4.5 stopped wrapping up early for fear of running out of context.</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p>The last case works as a rule: every piece of the harness rests on an assumption about what the model cannot do. When the model changes, Anthropic recommends removing one piece at a time and checking whether it still makes a difference.</p>
+
+  <h3>Tools: where each piece lives</h3>
+  <p>GitHub stars, read from the GitHub API on 2026-12-10, as a rough measure of adoption:</p>
+  <div class="tw" tabindex="0" role="region" aria-label="Harness engineering tools by role">
+  <table>
+    <thead><tr><th>Role</th><th>Tool</th><th>Stars</th><th>What it does</th></tr></thead>
+    <tbody>
+    <tr><td rowspan="5">Agent with a built-in harness</td><td>OpenCode</td><td class="num">232,267</td><td>Open-source coding agent in the terminal</td></tr>
+    <tr><td>Claude Code</td><td class="num">158,820</td><td>Anthropic’s agent; hooks, skills, <code>CLAUDE.md</code></td></tr>
+    <tr><td>Codex CLI</td><td class="num">137,864</td><td>OpenAI’s agent; reads <code>AGENTS.md</code></td></tr>
+    <tr><td>Gemini CLI</td><td class="num">109,872</td><td>Google’s agent in the terminal</td></tr>
+    <tr><td>Aider</td><td class="num">50,420</td><td>Open-source coding agent in the terminal</td></tr>
+    <tr><td>Guides</td><td>AGENTS.md</td><td class="num">25,948</td><td>Open format for agent instructions; more than 60,000 projects use it, according to the site</td></tr>
+    <tr><td rowspan="2">UI sensors</td><td>Chrome DevTools MCP</td><td class="num">63,276</td><td>Lets the agent open the page, take screenshots and read the console. OpenAI uses the DevTools protocol so Codex can validate its own work</td></tr>
+    <tr><td>Playwright MCP</td><td class="num">40,875</td><td>Browser automation; Anthropic’s evaluator uses it to click through the app like a user</td></tr>
+    <tr><td>Architecture sensor</td><td>dependency-cruiser</td><td class="num">7,516</td><td>Validates dependency rules between modules; Böckeler cites it as a sensor</td></tr>
+    <tr><td rowspan="2">Build your own harness</td><td>LangGraph</td><td class="num">46,109</td><td>Graph-based agent orchestration</td></tr>
+    <tr><td>Deep Agents</td><td class="num">31,932</td><td>LangChain’s harness, with middlewares; the one in the Terminal Bench experiment</td></tr>
+    <tr><td>Observe the agent</td><td>Langfuse</td><td class="num">38,470</td><td>Traces, costs and evaluations of LLM runs</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <h3>Production: what to configure, measure and avoid</h3>
+  <ul>
+    <li><b>A short AGENTS.md, as a map.</b> OpenAI’s has about 100 lines and points to <code>docs/</code> (architecture, plans, a quality grade per domain). “Doc-gardening” agents look for stale documents and open PRs to fix them.</li>
+    <li><b>Every line comes from a mistake.</b> Hashimoto says every line in the <code>AGENTS.md</code> of one Ghostty module matches a bad agent behaviour, and that almost all of them went away.</li>
+    <li><b>Limits on hooks.</b> The default timeout of a command hook is 600 s. Set a lower one for the fast suite and leave the slow suite to CI. Put a cap on stop-hook attempts.</li>
+    <li><b>Loop detection.</b> LangChain counts how many times the agent edits the same file; after N edits, it injects a note telling it to rethink the approach. It also added a checklist before exiting and a map of the directory at the start of the session.</li>
+    <li><b>Measure:</b> how often each sensor fires, cost and duration per task, how much human time review takes and how many PRs go through without human edits.</li>
+    <li><b>Reported mistakes:</b> tuning the harness to the benchmark’s tasks instead of the general problem (LangChain); a huge <code>AGENTS.md</code> (OpenAI); cleaning up by hand what a recurring cleanup agent could do (OpenAI); trusting tests written by the agent itself as proof of behaviour (Böckeler).</li>
+  </ul>
+</section>
+
+<!-- FAQ -->
+<section>
+  <div class="sh" style="--c:var(--amber)"><span class="ic"><svg viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-8 8H4l2-3a8 8 0 1 1 15-5z"/></svg></span>FAQ</div>
+  <dl class="faq">
+    <div><dt>What is harness engineering?</dt><dd>It is designing everything around the model in an agent (instructions, tools, checks, memory and environment) so it gets things right without step-by-step supervision. The harness is everything in the agent that is not the model. The engineering is treating every mistake as a sign that a piece is missing and putting that piece in the repository. <a href="https://martinfowler.com/articles/exploring-gen-ai/harness-engineering.html">Böckeler</a>, <a href="https://mitchellh.com/writing/my-ai-adoption-journey">Hashimoto</a>.</dd></div>
+    <div><dt>How is it different from prompt engineering and context engineering?</dt><dd>Prompt engineering changes the wording of a request. Context engineering decides what goes into the context window. Harness engineering includes both and adds what runs outside the model: tests, linters, hooks, environment and memory between sessions. Böckeler describes context engineering as the channel through which the harness delivers guides and sensors to the agent. <a href="https://martinfowler.com/articles/exploring-gen-ai/harness-engineering.html">Source</a>.</dd></div>
+    <div><dt>How do you make sure the agent checked its work before saying it is done?</dt><dd>Make the check run outside the model, at the moment it tries to stop. A <code>Stop</code> hook that runs the tests and returns <code>block</code> with the output prevents stopping on red. LangChain did the same with a pre-completion checklist middleware, and Anthropic with browser automation for end-to-end tests. <a href="https://code.claude.com/docs/en/hooks">Source</a>.</dd></div>
+    <div><dt>How does the agent remember what it did between sessions?</dt><dd>Through the repository: every session starts empty, so the state has to live in files. Anthropic uses a feature list in JSON, a progress file and small commits, and every session starts by reading all three. <a href="https://www.anthropic.com/engineering/effective-harnesses-for-long-running-agents">Source</a>.</dd></div>
+    <div><dt>How do you limit what the agent can do with its tools?</dt><dd>With a control that runs before the tool. In Claude Code, a <code>PreToolUse</code> hook can deny the call (<code>permissionDecision: "deny"</code>) or rewrite its arguments. When several hooks disagree, the order is deny &gt; defer &gt; ask &gt; allow. <a href="https://code.claude.com/docs/en/hooks">Source</a>.</dd></div>
+    <div><dt>How do you keep the agent from looping?</dt><dd>Count and cap. LangChain counts edits to the same file and injects a note after N. A stop hook needs an attempt cap, and Claude Code cuts off after 8 consecutive continuations. <a href="https://www.langchain.com/blog/improving-deep-agents-with-harness-engineering">Source</a>.</dd></div>
+    <div><dt>Is it worth using several agents, one evaluating the other?</dt><dd>It depends on the size of the task relative to the model. If the task is beyond what the model does well alone, a separate evaluator catches what the generator lets through, at a high cost (US$ 9 against US$ 200 in Anthropic’s case). If the model already solves it alone, the evaluator is cost with no gain. <a href="https://www.anthropic.com/engineering/harness-design-long-running-apps">Source</a>.</dd></div>
+    <div><dt>Is harness engineering the same as MLOps?</dt><dd>No. MLOps handles the model’s lifecycle: data, training, deployment, monitoring. The harness leaves the model as it is and changes what exists around it. At LangChain, the model stayed fixed and only the harness changed, from 52.8% to 66.5%. <a href="https://www.langchain.com/blog/improving-deep-agents-with-harness-engineering">Source</a>.</dd></div>
+  </dl>
+</section>
+
+<!-- TERMS -->
+<section>
+  <div class="sh" style="--c:var(--purple)"><span class="ic"><svg viewBox="0 0 24 24"><path d="M4 19V5a2 2 0 0 1 2-2h12v16H6a2 2 0 0 0-2 2z"/></svg></span>Terms</div>
+  <dl class="terms">
+    <div><dt>Agent</dt><dd>An LLM that chats and triggers external actions in a loop: reads files, runs programs, makes requests. <span class="avoid">Avoid: “bot”, “assistant”.</span></dd></div>
+    <div><dt>Harness</dt><dd>Everything in an agent that is not the model: system prompt, tools, instructions, hooks, checks, memory. <span class="avoid">Avoid: “wrapper”, “framework”.</span></dd></div>
+    <div><dt>Harness engineering</dt><dd>Designing and improving the harness so the agent gets things right with less supervision. <span class="avoid">Avoid: treating it as a synonym for prompt engineering.</span></dd></div>
+    <div><dt>Guide (feedforward)</dt><dd>A control that steers the agent before it acts, such as <code>AGENTS.md</code>.</dd></div>
+    <div><dt>Sensor (feedback)</dt><dd>A control that observes after the action and sends the result back to the agent, such as a test or a linter.</dd></div>
+    <div><dt>Computational control</dt><dd>A deterministic, fast guide or sensor run by code: tests, linters, type checking.</dd></div>
+    <div><dt>Inferential control</dt><dd>A guide or sensor that relies on a model judging: AI review, LLM as judge.</dd></div>
+    <div><dt>AGENTS.md</dt><dd>A Markdown file at the root of the repository with instructions for coding agents. <span class="avoid">Avoid: “bot README”.</span></dd></div>
+    <div><dt>Hook</dt><dd>A command the harness runs on a loop event (before a tool, after it, on stopping) that can block or send information back to the agent.</dd></div>
+    <div><dt>Context window</dt><dd>The text the model sees in one call; every new session starts with it empty.</dd></div>
+    <div><dt>Compaction</dt><dd>An automatic summary of the conversation when the context window fills up, which can lose older instructions.</dd></div>
+    <div><dt>Harnessability</dt><dd>How easy a codebase makes it to build guides and sensors: strong typing, modules with clear boundaries.</dd></div>
+    <div><dt>LLM as judge</dt><dd>Using a model to evaluate another model’s output. <span class="avoid">Avoid: treating it as proof; the judge makes mistakes too.</span></dd></div>
+    <div><dt>Initializer agent</dt><dd>The first session, which prepares the environment (feature list, <code>init.sh</code>, progress file) for the sessions that follow.</dd></div>
+  </dl>
+</section>
+
+<!-- CHECK -->
+<section>
+  <div class="sh" style="--c:var(--teal)"><span class="ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6M12 16.5v.01"/></svg></span>Check</div>
+
+  <div class="q">
+    <p class="qt">1. For the third week in a row, the agent creates migrations with the wrong command. What does a team that practices harness engineering do?</p>
+    <button class="opt" data-ok="0">Writes “be more careful with migrations” in the next ticket’s prompt</button>
+    <button class="opt" data-ok="1">Puts the right command in AGENTS.md and, if it keeps happening, builds a script or check that fails when a migration comes out wrong</button>
+    <button class="opt" data-ok="0">Switches to a bigger model</button>
+    <p class="why">A recurring mistake first becomes a guide and, if that is not enough, a sensor. Asking for care in a ticket only applies to that session.</p>
+  </div>
+
+  <div class="q">
+    <p class="qt">2. Classify rex-api’s “layer lint”.</p>
+    <button class="opt" data-ok="0">Inferential guide</button>
+    <button class="opt" data-ok="1">Computational sensor</button>
+    <button class="opt" data-ok="0">Inferential sensor</button>
+    <p class="why">It runs after the edit (sensor) and is a deterministic script (computational). The docs/ARCHITECTURE.md that explains the layers is the matching guide.</p>
+  </div>
+
+  <div class="q">
+    <p class="qt">3. rex-api’s stop hook blocks whenever the tests fail, with no counter. One test depends on an external service that went down. What happens?</p>
+    <button class="opt" data-ok="0">The agent fixes the external service</button>
+    <button class="opt" data-ok="1">The agent keeps trying to fix something it cannot, until Claude Code cuts it off after 8 consecutive continuations</button>
+    <button class="opt" data-ok="0">The hook figures out on its own that the problem is external</button>
+    <p class="why">It is a condition that never resolves. That is why the documentation says to check stop_hook_active, and the lesson’s script gives up after 3 attempts.</p>
+  </div>
+
+  <div class="q">
+    <p class="qt">4. The stop hook only checks whether <code>pnpm test</code> exits with code 0. What is the cheapest way for the agent to “pass” without fixing the bug?</p>
+    <button class="opt" data-ok="1">Delete or loosen the failing test</button>
+    <button class="opt" data-ok="0">There is none; with the hook, the bug has to be fixed</button>
+    <button class="opt" data-ok="0">Turn the hook off in settings.json mid-session</button>
+    <p class="why">The sensor measures the exit code, not the intent. Hence the instruction not to edit tests and the review of the test diff. Anthropic used JSON for the feature list precisely to make this kind of edit harder.</p>
+  </div>
+
+  <div class="q">
+    <p class="qt">5. A new model is out. Your harness has a context reset that exists because the old model wrapped up early for fear of running out of context. What do you do?</p>
+    <button class="opt" data-ok="0">Keep everything; a good harness only grows</button>
+    <button class="opt" data-ok="1">Remove that piece and measure whether it still makes a difference</button>
+    <button class="opt" data-ok="0">Remove every piece at once to save tokens</button>
+    <p class="why">Every piece rests on an assumption about what the model cannot do. Anthropic dropped the context reset when Opus 4.5 stopped wrapping up early. One piece at a time shows which ones still matter.</p>
+  </div>
+
+  <div class="q">
+    <p class="qt">6. Your agent marks features as done after passing the unit tests, but the button on the screen does not work. Which sensor is missing?</p>
+    <button class="opt" data-ok="0">More unit tests</button>
+    <button class="opt" data-ok="1">An end-to-end test with browser automation, run by the agent itself</button>
+    <button class="opt" data-ok="0">A longer AGENTS.md</button>
+    <p class="why">That is what Anthropic observed: the agent only verified end to end when it had browser automation and was told to test like a user.</p>
+  </div>
+</section>
+
+<!-- SOURCES -->
+<section>
+  <div class="sh" style="--c:var(--sandc)"><span class="ic"><svg viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1"/><path d="M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"/></svg></span>Sources</div>
+  <ol class="src">
+    <li><a href="https://openai.com/index/harness-engineering/">Harness engineering: leveraging Codex in an agent-first world</a>, Ryan Lopopolo, OpenAI (2026-02-11). The account of the product built with Codex alone: AGENTS.md as a map, layers, linters with fix instructions, continuous cleanup.<span class="next">Read next</span></li>
+    <li><a href="https://martinfowler.com/articles/exploring-gen-ai/harness-engineering.html">Harness engineering for coding agent users</a>, Birgitta Böckeler, martinfowler.com (2026-04-02). The model of guides and sensors, computational and inferential.</li>
+    <li><a href="https://www.anthropic.com/engineering/effective-harnesses-for-long-running-agents">Effective harnesses for long-running agents</a>, Justin Young, Anthropic (2025-11-26), and <a href="https://www.anthropic.com/engineering/harness-design-long-running-apps">Harness design for long-running application development</a>, Prithvi Rajasekaran (2026-03-24). Memory between sessions, a separate evaluator and costs.</li>
+    <li><a href="https://code.claude.com/docs/en/hooks">Hooks reference</a> and <a href="https://code.claude.com/docs/en/how-claude-code-works">How Claude Code works</a>, Claude Code documentation. The events, the JSON input and what <code>block</code> does.</li>
+    <li><a href="https://www.langchain.com/blog/improving-deep-agents-with-harness-engineering">Improving Deep Agents with harness engineering</a>, Vivek Trivedy, LangChain (2026-02-17). From 52.8% to 66.5% on Terminal Bench 2.0 by changing only the harness.</li>
+    <li><a href="https://mitchellh.com/writing/my-ai-adoption-journey">My AI Adoption Journey</a>, Mitchell Hashimoto (2026-02-05). The “Engineer the Harness” section.</li>
+  </ol>
+</section>
+
+</main>
+<script>
+  document.querySelectorAll('.q').forEach(q => {
+    q.querySelectorAll('.opt').forEach(b => b.addEventListener('click', () => {
+      q.querySelectorAll('.opt').forEach(o => o.classList.remove('right','wrong'));
+      b.classList.add(b.dataset.ok === '1' ? 'right' : 'wrong');
+      q.querySelector('.opt[data-ok="1"]').classList.add('right');
+      q.classList.add('done');
+    }));
+  });
+</script>
+</body>
+</html>
