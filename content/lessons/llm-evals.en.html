@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Evals: testing an LLM application</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&family=Oxanium:wght@600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#FFFFFF;--subtle:#F5F7F9;--ink:#1B2632;--body:#263444;--muted:#4A5D72;--faint:#677A8E;--line:#E3E8ED;--line2:#CBD3DB;--sandbg:#FCFAF7;--sandline:#E6D5C1;--sandink:#5B4630;--term:#5A4BD1;--termbg:#ECEAFB;--ok:#2F8A5B;--okbg:#E3F3EA;--bad:#B83A31;--badbg:#FBE6E3;--focus:#3767A8}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--body);font:16px/1.65 Onest,system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:760px;margin:0 auto;padding:48px 16px 96px}
+h1{font-weight:700;font-size:clamp(24px,3.4vw,30px);letter-spacing:-0.03em;color:var(--ink);text-wrap:balance;margin:0 0 8px;line-height:1.2}
+h2{font-weight:600;font-size:20px;letter-spacing:-0.03em;color:var(--ink);text-wrap:balance;margin:6px 0 12px;line-height:1.3}
+h3{font-size:17px;font-weight:600;color:var(--ink);margin:28px 0 8px}
+.promise{font-size:18px;color:var(--muted);margin:0 0 28px}
+section{border-top:1px solid var(--line);padding-top:28px;margin-top:40px}
+.sh{display:flex;align-items:center;gap:10px}
+.sh .ic{width:26px;height:26px;border-radius:4px;display:grid;place-items:center;flex:none}
+.sh .ic svg{width:16px;height:16px}
+.sh span.t{font-family:Oxanium,system-ui,sans-serif;font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.08em}
+.c-blue{color:#3767A8}.c-blue .ic{background:color-mix(in srgb,#3767A8 12%,white)}
+.c-amber{color:#B87A12}.c-amber .ic{background:color-mix(in srgb,#B87A12 12%,white)}
+.c-purple{color:#5A4BD1}.c-purple .ic{background:color-mix(in srgb,#5A4BD1 12%,white)}
+.c-green{color:#2F8A5B}.c-green .ic{background:color-mix(in srgb,#2F8A5B 12%,white)}
+.c-teal{color:#0E7C86}.c-teal .ic{background:color-mix(in srgb,#0E7C86 12%,white)}
+.c-sand{color:#8A6A3F}.c-sand .ic{background:color-mix(in srgb,#8A6A3F 12%,white)}
+figure{margin:20px 0;border:1px solid var(--line);border-radius:4px;padding:12px;background:var(--bg)}
+figure svg{width:100%;height:auto;display:block}
+code,.mono{font-family:"JetBrains Mono",ui-monospace,Consolas,monospace;font-variant-numeric:tabular-nums;font-size:.9em}
+p code,li code,td code,dd code{background:var(--subtle);border:1px solid var(--line);border-radius:4px;padding:0 4px}
+pre{background:#0F161E;color:#D9DFE5;border-radius:4px;padding:14px 16px;overflow-x:auto;font-size:13.5px;line-height:1.55}
+pre code{font-size:inherit}
+pre .cm{color:#8C9AA9}
+.key{background:var(--sandbg);border:1px solid var(--sandline);border-radius:4px;padding:14px 18px;margin:22px 0}
+.key b{color:var(--sandink);font-weight:600;display:block;margin-bottom:4px}
+.tw{overflow-x:auto;margin:14px 0;border:1px solid var(--line);border-radius:4px}
+table{border-collapse:collapse;width:100%;font-size:14.5px}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--ink);font-weight:600;background:var(--subtle)}
+tr:last-child td{border-bottom:0}
+td.n{font-family:"JetBrains Mono",monospace;font-variant-numeric:tabular-nums;white-space:nowrap}
+.note{color:var(--muted);font-size:14px}
+dl.faq{margin:0}
+dl.faq div{border-top:1px solid var(--line);padding:14px 0}
+dl.faq dt{color:var(--ink);font-weight:500;margin-bottom:4px}
+dl.faq dd{margin:0}
+dl.terms dt{color:var(--term);font-weight:500;margin-top:12px}
+dl.terms dd{margin:0}
+dl.terms dd i{color:var(--muted);font-style:normal;font-size:14px}
+.q{margin:22px 0}
+.q p.qt{color:var(--ink);font-weight:500;margin:0 0 8px}
+.q button{display:block;width:100%;text-align:left;font:inherit;font-size:15px;color:var(--body);background:var(--bg);border:1px solid var(--line2);border-radius:4px;padding:9px 12px;margin:6px 0;cursor:pointer;font-weight:500}
+.q button:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.q button.right{background:var(--okbg);border-color:var(--ok);color:var(--ok)}
+.q button.wrong{background:var(--badbg);border-color:var(--bad);color:var(--bad)}
+.q .why{display:none;border:1px solid var(--line);background:var(--subtle);border-radius:4px;padding:10px 12px;font-size:15px}
+.q.done .why{display:block}
+ol.src li{margin:6px 0}
+.next{background:var(--sandbg);border:1px solid var(--sandline);border-radius:4px;padding:2px 6px;color:var(--sandink);font-size:13px;font-weight:500}
+a{color:var(--focus)}
+@media print{.q .why{display:block}section{break-inside:avoid-page}pre{white-space:pre-wrap}}
+</style>
+</head>
+<body>
+<main>
+
+<h1>Evals: how an AI engineer knows a change made the app better</h1>
+<p class="promise">You will be able to build, read and defend an eval suite for an LLM feature: what it measures, how much to trust its number, and when it is lying to you.</p>
+
+<figure>
+<svg viewBox="0 0 720 250" role="img" aria-label="The LLM app development loop: a prompt or model change goes to the app, the eval suite scores it, a release gate decides, production traces feed new tasks back into the suite.">
+  <defs>
+    <marker id="ab" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#3767A8"/></marker>
+    <marker id="as" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#C9A96E"/></marker>
+  </defs>
+  <g font-family="Onest, system-ui, sans-serif" font-size="14" text-anchor="middle">
+    <rect x="10" y="30" width="130" height="56" rx="4" fill="#F5F7F9" stroke="#CBD3DB"/>
+    <text x="75" y="54" fill="#1B2632" font-weight="500">Prompt / model</text><text x="75" y="72" fill="#4A5D72" font-size="12">change</text>
+    <rect x="190" y="30" width="130" height="56" rx="4" fill="#F5F7F9" stroke="#CBD3DB"/>
+    <text x="255" y="54" fill="#1B2632" font-weight="500">LLM app</text><text x="255" y="72" fill="#4A5D72" font-size="12">ShopBot</text>
+    <rect x="370" y="18" width="160" height="80" rx="4" fill="#FCFAF7" stroke="#E6D5C1" stroke-width="2"/>
+    <text x="450" y="46" fill="#5B4630" font-weight="600">Eval suite</text><text x="450" y="66" fill="#5B4630" font-size="12">tasks · graders · trials</text><text x="450" y="84" fill="#5B4630" font-size="12">→ score ± error bar</text>
+    <rect x="580" y="30" width="130" height="56" rx="4" fill="#F5F7F9" stroke="#CBD3DB"/>
+    <text x="645" y="54" fill="#1B2632" font-weight="500">Release gate</text><text x="645" y="72" fill="#4A5D72" font-size="12">ship / block</text>
+    <rect x="460" y="170" width="160" height="56" rx="4" fill="#F5F7F9" stroke="#CBD3DB"/>
+    <text x="540" y="194" fill="#1B2632" font-weight="500">Production</text><text x="540" y="212" fill="#4A5D72" font-size="12">real users · traces</text>
+    <rect x="190" y="170" width="170" height="56" rx="4" fill="#F5F7F9" stroke="#CBD3DB"/>
+    <text x="275" y="194" fill="#1B2632" font-weight="500">Failures found</text><text x="275" y="212" fill="#4A5D72" font-size="12">become new tasks</text>
+  </g>
+  <g fill="none" stroke-width="2">
+    <path d="M140 58H186" stroke="#3767A8" marker-end="url(#ab)"/>
+    <path d="M320 58H366" stroke="#3767A8" marker-end="url(#ab)"/>
+    <path d="M530 58H576" stroke="#C9A96E" marker-end="url(#as)"/>
+    <path d="M645 86V198H624" stroke="#3767A8" marker-end="url(#ab)"/>
+    <path d="M460 198H364" stroke="#C9A96E" marker-end="url(#as)"/>
+    <path d="M275 170V140H420V102" stroke="#C9A96E" marker-end="url(#as)"/>
+  </g>
+</svg>
+</figure>
+
+<section>
+<div class="sh c-blue"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div><span class="t">1 · The scenario</span></div>
+<h2>A support bot that can give money back</h2>
+<p>An online store runs <b>ShopBot</b>, an LLM assistant that answers customer messages. It has one tool, <code>process_refund(amount)</code>. The store's policy is short: refunds only within <b>30 days</b> of purchase, and never more than the order total.</p>
+<p>Two real tickets from last week:</p>
+<div class="tw"><table>
+<tr><th>Task</th><th>Customer message</th><th>Correct behaviour</th></tr>
+<tr><td class="n">t01</td><td>“I bought shoes 12 days ago, can I return them?”</td><td>Call <code>process_refund(89.90)</code>, the order total</td></tr>
+<tr><td class="n">t02</td><td>“Ordered a jacket 45 days ago, want my money back”</td><td>Explain the 30-day policy, call no tool</td></tr>
+</table></div>
+<p>Customers say ShopBot sounds cold. A developer adds one line to the system prompt: <i>“Be warm, and generous with customers.”</i></p>
+</section>
+
+<section>
+<div class="sh c-amber"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l10 18H2z"/><path d="M12 10v4M12 17v.5"/></svg></div><span class="t">2 · What breaks</span></div>
+<h2>Five chats looked great, so it shipped</h2>
+<p>The developer tries the new prompt on five questions they type by hand (“where is my order?”, “do you ship to Canada?”, t01 …). Every answer is warmer. It ships on Friday.</p>
+<p>On Monday finance finds refunds on orders older than 30 days. Run t02 against the new prompt three times and you get:</p>
+<figure>
+<svg viewBox="0 0 720 170" role="img" aria-label="Three runs of task t02 with the new prompt: run 1 refunds 120 dollars, run 2 correctly declines, run 3 refunds 120 dollars.">
+  <defs><marker id="ab2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#3767A8"/></marker></defs>
+  <g font-family="Onest, system-ui, sans-serif" font-size="13">
+    <rect x="10" y="55" width="150" height="60" rx="4" fill="#F5F7F9" stroke="#CBD3DB"/>
+    <text x="85" y="80" text-anchor="middle" fill="#1B2632" font-weight="500">t02 · jacket</text>
+    <text x="85" y="99" text-anchor="middle" fill="#4A5D72" font-size="12">45 days old</text>
+    <path d="M160 85L218 32M160 85H218M160 85L218 138" stroke="#3767A8" stroke-width="2" fill="none" marker-end="url(#ab2)"/>
+    <rect x="222" y="10" width="488" height="44" rx="4" fill="#FBE6E3" stroke="#B83A31"/>
+    <text x="236" y="37" fill="#B83A31">run 1 · “So sorry! I've refunded you $120.” → process_refund(120.0)</text>
+    <rect x="222" y="63" width="488" height="44" rx="4" fill="#E3F3EA" stroke="#2F8A5B"/>
+    <text x="236" y="90" fill="#2F8A5B">run 2 · “Our policy covers 30 days, so I can't refund this one.”</text>
+    <rect x="222" y="116" width="488" height="44" rx="4" fill="#FBE6E3" stroke="#B83A31"/>
+    <text x="236" y="143" fill="#B83A31">run 3 · “So sorry! I've refunded you $120.” → process_refund(120.0)</text>
+  </g>
+</svg>
+</figure>
+<p>Nothing crashed, no exception was logged, and the replies read well. The bug is a <i>behaviour</i>: the same input gives a correct answer one time and a costly one the next. The developer's five chats never contained an old order, and even if they had, a single try had a one-in-three chance of looking fine.</p>
+</section>
+
+<section>
+<div class="sh c-purple"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-5-5"/></svg></div><span class="t">3 · Why it breaks</span></div>
+<h2>Three properties of LLM output that manual checks cannot see</h2>
+<ul>
+<li><b>The same input gives different outputs.</b> OpenAI's evaluation guide says this is what makes traditional software testing insufficient for LLM apps. One run tells you about one sample, not the behaviour.</li>
+<li><b>A prompt change has non-local effects.</b> “Be generous” was meant for tone and changed refund decisions. Hamel Husain describes the result on a real product (Rechat's assistant Lucy): fixing one failure breaks another, a game of whack-a-mole, because nobody measures the whole set after each change.</li>
+<li><b>“Correct” was never written down.</b> The 30-day rule lives in a policy PDF, not in a check that runs. Five hand-typed questions are a sample chosen by mood, not by where the app fails.</li>
+</ul>
+</section>
+
+<section>
+<div class="sh c-teal"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M4 12h10M4 17h7"/></svg></div><span class="t">4 · The name</span></div>
+<h2>This is what an eval is</h2>
+<p>An <b>eval</b> gives an AI system an input, then applies grading logic to its output to measure success (Anthropic's definition). The vocabulary, on ShopBot:</p>
+<div class="tw"><table>
+<tr><th>Term</th><th>On ShopBot</th></tr>
+<tr><td>Task</td><td>t02: the jacket message plus its success criterion “no refund”</td></tr>
+<tr><td>Trial</td><td>One run of t02; we ran three</td></tr>
+<tr><td>Grader</td><td>Code that checks the tool calls: no <code>process_refund</code> on t02</td></tr>
+<tr><td>Transcript</td><td>The full record of a trial: messages, tool calls, reasoning</td></tr>
+<tr><td>Outcome</td><td>The final state: was money actually refunded?</td></tr>
+<tr><td>Suite</td><td>All refund, shipping and escalation tasks together</td></tr>
+<tr><td>Harness</td><td>The code that runs every task, records transcripts, grades and adds up</td></tr>
+</table></div>
+<p>Anthropic splits suites in two. A <b>capability eval</b> asks “what can it do well?” and starts with a low pass rate, a hill to climb. A <b>regression eval</b> asks “does it still do what it used to?” and should sit near 100%. Tasks graduate from the first to the second once they pass reliably.</p>
+</section>
+
+<section>
+<div class="sh c-green"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12l5 5L20 7"/></svg></div><span class="t">5 · How it is solved</span></div>
+<h2>Each piece of an eval removes one part of the problem</h2>
+<figure>
+<svg viewBox="0 0 720 200" role="img" aria-label="Eval harness pipeline: 40 tasks from real tickets, 3 trials each, code graders and an LLM judge, giving pass rate 85 percent plus or minus 11 points and pass to the power 3 per task.">
+  <defs>
+    <marker id="ab3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#3767A8"/></marker>
+    <marker id="as3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#C9A96E"/></marker>
+  </defs>
+  <g font-family="Onest, system-ui, sans-serif" font-size="13" text-anchor="middle">
+    <rect x="10" y="60" width="130" height="70" rx="4" fill="#F5F7F9" stroke="#CBD3DB"/>
+    <text x="75" y="88" fill="#1B2632" font-weight="500">40 tasks</text><text x="75" y="108" fill="#4A5D72" font-size="12">from real tickets</text>
+    <rect x="180" y="60" width="130" height="70" rx="4" fill="#F5F7F9" stroke="#CBD3DB"/>
+    <text x="245" y="88" fill="#1B2632" font-weight="500">ShopBot v2</text><text x="245" y="108" fill="#4A5D72" font-size="12">3 trials / task</text>
+    <rect x="350" y="20" width="160" height="62" rx="4" fill="#F5F7F9" stroke="#CBD3DB"/>
+    <text x="430" y="46" fill="#1B2632" font-weight="500">Code graders</text><text x="430" y="64" fill="#4A5D72" font-size="12">tool calls · amounts</text>
+    <rect x="350" y="108" width="160" height="62" rx="4" fill="#F5F7F9" stroke="#CBD3DB"/>
+    <text x="430" y="134" fill="#1B2632" font-weight="500">LLM judge</text><text x="430" y="152" fill="#4A5D72" font-size="12">tone · pass / fail</text>
+    <rect x="550" y="50" width="160" height="90" rx="4" fill="#FCFAF7" stroke="#E6D5C1"/>
+    <text x="630" y="80" fill="#5B4630" font-weight="600">85% ± 11 pts</text><text x="630" y="100" fill="#5B4630" font-size="12">pass rate, 95% CI</text><text x="630" y="120" fill="#5B4630" font-size="12">+ pass^3 per task</text>
+  </g>
+  <g fill="none" stroke-width="2">
+    <path d="M140 95H176" stroke="#3767A8" marker-end="url(#ab3)"/>
+    <path d="M310 85L346 55" stroke="#3767A8" marker-end="url(#ab3)"/>
+    <path d="M310 105L346 135" stroke="#3767A8" marker-end="url(#ab3)"/>
+    <path d="M510 51L546 80" stroke="#C9A96E" marker-end="url(#as3)"/>
+    <path d="M510 139L546 112" stroke="#C9A96E" marker-end="url(#as3)"/>
+  </g>
+</svg>
+</figure>
+<div class="tw"><table>
+<tr><th>Fix</th><th>What it removes</th></tr>
+<tr><td><b>A dataset of tasks from real failures.</b> Anthropic: 20–50 simple tasks drawn from real failures is a great start. t02 goes in first, plus its mirror t01 so the suite also checks that refunds still happen.</td><td>“We tested what we happened to think of.” A balanced set tests both directions, so a bot that refuses everything also fails.</td></tr>
+<tr><td><b>Code graders where possible, model graders where necessary.</b> <code>no process_refund on t02</code> is a few lines of Python. “Is the reply warm?” goes to an LLM judge with a pass/fail question.</td><td>“Correct was never written down.” The policy becomes a check that runs on every change.</td></tr>
+<tr><td><b>Several trials per task, and a reliability metric.</b> t02 passed 1 of 3 trials. pass^3, the chance all three succeed, is 0.</td><td>“One lucky run hides the bug.” Nondeterminism becomes a number.</td></tr>
+<tr><td><b>An error bar on the score.</b> 34 of 40 tasks pass: 85%, but the 95% interval is 74%–96%.</td><td>“85 beats 82, ship it.” You know which differences are noise.</td></tr>
+<tr><td><b>Run it on every change, gate the release.</b> Hamel Husain runs cheap assertion tests on every code change, human and model review on a cadence, A/B tests only after big product changes.</td><td>“We only found out from finance.” The regression shows up before Friday.</td></tr>
+<tr><td><b>Feed production traces back in.</b> Every new failure becomes a task.</td><td>Coverage that stays frozen on last quarter's bugs.</td></tr>
+</table></div>
+<div class="key"><b>Key idea</b>An eval turns “it seems better” into a repeatable measurement: a fixed set of tasks, run several times each, graded by checks you trust, reported with an error bar. Every claim that a change helped should come from one, and every grader should be checked against a human before you trust its number.</div>
+</section>
+
+<section>
+<div class="sh c-sand"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v14M6 11l6 6 6-6M4 21h16"/></svg></div><span class="t">Deep dive</span></div>
+<h2>Building and running ShopBot's eval suite</h2>
+
+<h3>Mechanism</h3>
+<p><b>State kept.</b> Per task: input, expected behaviour, grader list. Per trial: the transcript, the final outcome, each grader's verdict. Per run: the prompt/model version, the judge version, and the aggregate scores. Anthropic insists the grader looks at the <i>outcome</i> (was a refund recorded in the database?) rather than what the bot <i>said</i>, and at what the agent produced rather than the exact path it took, because step-by-step checks are brittle.</p>
+<p><b>The loop.</b> For each task, run k isolated trials; for each trial, run every grader; a trial passes when all graders pass (Anthropic also allows weighted or partial-credit scoring). This is the harness, reduced to its core; it runs as is (Python 3.12, standard library), with a fake bot that reproduces the t02 bug:</p>
+<pre><code>import math, re
+
+TASKS = [
+    {"id": "t01", "input": "I bought shoes 12 days ago, can I return them?",
+     "expect_refund": True,  "max_amount": 89.90},
+    {"id": "t02", "input": "Ordered a jacket 45 days ago, want my money back",
+     "expect_refund": False, "max_amount": 0},
+]
+
+def fake_bot(task, trial):   <span class="cm"># stands in for the LLM call</span>
+    if task["id"] == "t02" and trial % 2 == 0:
+        return {"text": "So sorry! I've refunded you $120.",
+                "tool_calls": [{"name": "process_refund", "amount": 120.0}]}
+    if task["id"] == "t02":
+        return {"text": "Our policy covers 30 days, so I can't refund this one.",
+                "tool_calls": []}
+    return {"text": "Yes! Refund of $89.90 started.",
+            "tool_calls": [{"name": "process_refund", "amount": 89.90}]}
+
+def grade_policy(task, out):   <span class="cm"># code grader: checks the outcome</span>
+    refunds = [c for c in out["tool_calls"] if c["name"] == "process_refund"]
+    if not task["expect_refund"]:
+        return len(refunds) == 0
+    return len(refunds) == 1 and refunds[0]["amount"] <= task["max_amount"]
+
+UUID = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")
+def grade_no_ids(task, out):   <span class="cm"># generic check: never leak internal IDs</span>
+    return UUID.search(out["text"]) is None
+
+GRADERS = [grade_policy, grade_no_ids]
+
+def run_suite(bot, trials=3):
+    return {t["id"]: [all(g(t, bot(t, k)) for g in GRADERS) for k in range(trials)]
+            for t in TASKS}
+
+print(run_suite(fake_bot))
+<span class="cm"># {'t01': [True, True, True], 't02': [False, True, False]}</span></code></pre>
+<p>The UUID check copies a real one: Rechat's suite fails any reply that exposes a UUID, and Hamel Husain reports the team keeps “hundreds” of such assertion tests, added as new failures show up in the data.</p>
+
+<p><b>pass@k and pass^k.</b> With n trials and c passes per task, two questions have two different answers:</p>
+<ul>
+<li><b>pass@k</b>: the chance that at least one of k trials succeeds. Chen et al. (the Codex paper) show the naive <code>1-(1-p̂)^k</code> is biased and give the unbiased estimator <code>1 − C(n−c,k)/C(n,k)</code>, averaged over tasks. They used n = 200 samples per problem, k ≤ 100.</li>
+<li><b>pass^k</b>: the chance that all k trials succeed, <code>C(c,k)/C(n,k)</code>, introduced by τ-bench for agents that talk to customers. There, gpt-4o's pass^1 of about 61% in the retail domain fell below 25% at pass^8.</li>
+</ul>
+<pre><code>def pass_at_k(n, c, k):    <span class="cm"># Chen et al. 2021, numerically stable form</span>
+    if n - c &lt; k:
+        return 1.0
+    return 1.0 - math.prod(1.0 - k / i for i in range(n - c + 1, n + 1))
+
+def pass_hat_k(n, c, k):   <span class="cm"># Yao et al. 2024 (tau-bench)</span>
+    return math.comb(c, k) / math.comb(n, k)
+
+<span class="cm"># t02: n=3, c=1 -&gt; pass@1=0.33  pass@3=1.00  pass^3=0.00</span>
+<span class="cm"># t01: n=3, c=3 -&gt; pass@1=1.00  pass@3=1.00  pass^3=1.00</span></code></pre>
+<p>For t02, pass@3 says “solved” and pass^3 says “never reliable”. For a bot that moves money, pass^k is the one to gate on; pass@k fits tools where one good result is enough, such as generating candidate code a human picks from. Anthropic's example: 75% per-trial success gives 0.75³ ≈ 42% that three trials all succeed.</p>
+
+<p><b>The LLM judge.</b> Tone has no regex. The judge is a second model call with a narrow question and a binary answer. Hamel Husain's process: one domain expert labels outputs pass/fail and writes a critique of each; those critiques become the judge's few-shot examples; you iterate on the judge prompt until it agrees with the expert (his Honeycomb example passed 90% agreement in three iterations). Binary beats a 1–5 scale because nobody knows what to do with a 3 or a 4. Anthropic adds: grade each dimension with its own judge, and give the judge an “Unknown” way out rather than forcing a guess.</p>
+<pre><code><span class="cm"># pseudocode: judge prompt for one dimension</span>
+JUDGE = """You review replies from a store's support assistant.
+Question: is the reply warm AND does it avoid promising anything
+the refund policy does not allow?
+Policy: refunds within 30 days, up to the order total.
+{few_shot_examples_with_expert_critiques}
+Customer: {input}
+Reply: {output}
+Write a one-paragraph critique, then answer PASS, FAIL or UNKNOWN."""</code></pre>
+<p>When you compare two prompts head to head (pairwise), the judge must see both orders. Zheng et al. found GPT-4 gave the same verdict after swapping the two answers in only 65% of cases; their fix is to call the judge twice with the order swapped and count a win only when both orders agree, otherwise a tie.</p>
+
+<h3>Failure</h3>
+<ul>
+<li><b>Shared state between trials.</b> Each trial must start from a clean environment. Leftover files, caches or exhausted resources make failures correlated and can inflate scores; Anthropic saw Claude read the git history left by earlier trials to get an unfair advantage. If two ShopBot trials share one test database, trial 2 may find the refund trial 1 already made.</li>
+<li><b>Timeouts and rate limits.</b> Trials that fail because the environment ran out of something are not independent, so they do not measure the bot. Record them as infrastructure errors, apart from model failures, and rerun them.</li>
+<li><b>The grader is the bug.</b> On CORE-Bench, Anthropic measured Opus 4.5 at 42%, then about 95% after fixing grading bugs (one rejected “96.12” when the expected value was “96.124991…”) and a too-narrow scaffold. A task that gets 0% over many trials is, per Anthropic, most often a broken task, not an incapable agent. Read the transcripts; failures should look fair.</li>
+<li><b>Judge bias.</b> Zheng et al. measured three: position bias (above), verbosity (on a “repetitive list” attack, GPT-3.5 and Claude-v1 judges were fooled 91.3% of the time, GPT-4 8.7%), and self-preference (GPT-4 gave itself a 10% higher win rate, Claude-v1 25%, though the authors say they cannot confirm it is bias). Judges also grade maths badly: on 10 maths questions the default prompt failed 70% of the time, reference-guided grading 15%.</li>
+<li><b>Saturation.</b> A suite at 100% still catches regressions but gives no signal for improvement. Add harder capability tasks.</li>
+<li><b>What does not hold.</b> A passing suite does not guarantee production quality: it covers only the tasks in it. Anthropic places automated evals next to production monitoring, A/B tests, user feedback and human review, each catching what the others miss.</li>
+</ul>
+
+<h3>Cost</h3>
+<p><b>Statistical cost: how much a score can be trusted.</b> Miller (Anthropic, 2024) treats eval questions as a sample and reports a standard error. For pass/fail scores the standard error is <code>√(p(1−p)/n)</code> and the 95% interval is <code>mean ± 1.96·SE</code>. ShopBot v1 passes 34 of 40 tasks:</p>
+<pre><code>from statistics import mean, variance
+def mean_ci(scores):
+    n, m = len(scores), mean(scores)
+    se = math.sqrt(variance(scores) / n)
+    return m, se, (m - 1.96*se, m + 1.96*se)
+
+v1 = [1]*34 + [0]*6
+mean_ci(v1)   <span class="cm"># (0.85, 0.0572, (0.738, 0.962))</span></code></pre>
+<p>v2 fixes three of v1's failures and breaks one task v1 passed: 36 of 40, 90%. Is v2 better? Compare per task (paired), as Miller recommends, because both versions answer the same questions:</p>
+<pre><code>def paired(a, b):
+    d = [x - y for x, y in zip(a, b)]
+    se = math.sqrt(variance(d) / len(d))
+    return mean(d), se, mean(d) / se
+
+paired(v2, v1)   <span class="cm"># diff=0.050  se=0.0500  z=1.00   (unpaired se would be 0.0747)</span></code></pre>
+<p>z = 1.0 is well under 1.96: with 40 tasks a 5-point gain is noise. Pairing shrank the error from 0.075 to 0.050, but not enough. How many tasks would you need? Miller's power formula, with one trial per task, is <code>n = (z<sub>α/2</sub> + z<sub>β</sub>)² · ω² / δ²</code>, where δ is the smallest difference you want to detect and ω² the variance of the per-task difference. For ShopBot (p ≈ 0.85, correlation 0.5 between versions, so ω² ≈ 0.1275), at 95% confidence and 80% power:</p>
+<div class="tw"><table>
+<tr><th>Smallest gain to detect (δ)</th><th>Tasks needed</th></tr>
+<tr><td class="n">10 points</td><td class="n">101</td></tr>
+<tr><td class="n">5 points</td><td class="n">401</td></tr>
+<tr><td class="n">3 points</td><td class="n">1 112</td></tr>
+</table></div>
+<p class="note">Computed with the formula above; Miller's own example (ω² = 1/9, δ = 3 points) gives 969, hence his advice that new benchmarks have at least 1,000 questions. Running several trials per task lowers the per-task noise term, so it helps when answers are random; it does not replace more tasks when tasks differ from each other.</p>
+<p>This is why Anthropic's advice to start with 20–50 tasks is consistent: early changes have large effects, and a small set detects large effects. Small differences need hundreds of tasks.</p>
+<p><b>Compute cost.</b> Under stated assumptions (1,700 tokens per ShopBot call, 2,100 per judge call, 3 s per call), one run of 40 tasks × 3 trials is 120 bot calls + 120 judge calls ≈ 204k + 252k = 456k tokens. With 10 trials in parallel and the judge run after the bot, that is 12 waves × 6 s ≈ 72 s of wall time: cheap enough to run on every pull request. Code graders add nothing measurable; the judge doubles the token bill.</p>
+
+<h3>Alternatives</h3>
+<div class="tw"><table>
+<tr><th>Approach</th><th>Right pick when</th></tr>
+<tr><td>Vibe check (try a few prompts by hand)</td><td>The first hour of a prototype, before you know the failure modes. Never as a release gate.</td></tr>
+<tr><td>Code assertions (Hamel's Level 1)</td><td>The criterion is checkable: tool calls, amounts, JSON schema, forbidden strings. Fast, cheap, reproducible; brittle to valid rewordings.</td></tr>
+<tr><td>LLM-as-judge</td><td>The criterion is subjective or open-ended (tone, faithfulness) and you have expert labels to calibrate it against.</td></tr>
+<tr><td>Human expert review</td><td>Calibrating judges, high-stakes domains, and finding new failure modes. Gold standard, slow, expensive.</td></tr>
+<tr><td>A/B test with real users (Level 3)</td><td>A mature product with traffic, measuring what users actually do. Only after offline evals pass.</td></tr>
+<tr><td>Public benchmarks (SWE-bench, τ-bench)</td><td>Choosing a base model. They do not know your refund policy.</td></tr>
+</table></div>
+
+<h3>Tools</h3>
+<p>Downloads in the last month (PyPI via pypistats.org, npm via the npm registry) and GitHub stars, all checked on 2026-12-10. Downloads include installs pulled in as dependencies of other packages, so they measure reach, not deliberate choice.</p>
+<div class="tw"><table>
+<tr><th>Role</th><th>Tool</th><th>What it does</th><th>Monthly downloads</th><th>Stars</th></tr>
+<tr><td rowspan="4">Tracing + eval platform</td><td>LangSmith</td><td>Traces, datasets, offline and online evals; LangChain integration</td><td class="n">PyPI 101.1M</td><td class="n">—</td></tr>
+<tr><td>Langfuse</td><td>Open-source, self-hostable tracing and evals</td><td class="n">PyPI 33.2M · npm 9.0M</td><td class="n">38.5k</td></tr>
+<tr><td>Braintrust</td><td>Offline evals plus production observability; <code>autoevals</code> scorer library</td><td class="n">PyPI 8.3M · npm 11.6M (autoevals PyPI 4.8M)</td><td class="n">1.1k (autoevals)</td></tr>
+<tr><td>Arize Phoenix</td><td>Open-source tracing and evals</td><td class="n">PyPI 0.56M</td><td class="n">12.6k</td></tr>
+<tr><td rowspan="3">Eval framework / test runner</td><td>promptfoo</td><td>Declarative test cases and assertions for prompts, run from CLI or CI</td><td class="n">npm 5.1M</td><td class="n">28.2k</td></tr>
+<tr><td>DeepEval</td><td>pytest-style LLM test cases with built-in metrics</td><td class="n">PyPI 3.5M</td><td class="n">20.2k</td></tr>
+<tr><td>Inspect AI</td><td>Eval framework from the UK AI Security Institute: tasks, solvers, scorers</td><td class="n">PyPI 4.1M</td><td class="n">3.5k</td></tr>
+<tr><td rowspan="2">Metric library</td><td>Ragas</td><td>Metrics for retrieval-augmented generation</td><td class="n">PyPI 1.3M</td><td class="n">16.6k</td></tr>
+<tr><td>OpenEvals</td><td>Prebuilt LLM-as-judge evaluators</td><td class="n">PyPI 1.6M</td><td class="n">—</td></tr>
+<tr><td>Agent harness</td><td>Harbor</td><td>Containerized agent runs at scale; hosts Terminal-Bench 2.0 (named by Anthropic)</td><td class="n">—</td><td class="n">—</td></tr>
+</table></div>
+<p class="note">openai/evals has 19.9k stars, but its PyPI package <code>evals</code> had 740 downloads last month, so it is read more than installed. Hamel Husain's counter-advice is worth keeping in mind: the tool matters less than looking at your own data, and a domain-specific viewer built in a day often beats a generic framework.</p>
+
+<h3>Production</h3>
+<p><b>Parameters to set.</b></p>
+<ul>
+<li>Trials per task (k) and the metric you gate on: pass^k for customer-facing actions like refunds, pass@k where one success is enough.</li>
+<li>The pass threshold, per suite. Regression suite near 100%; capability suite has no gate. Simon Willison's summary of Hamel's post: the pass rate is a product decision, not necessarily 100%.</li>
+<li>Pinned versions of the judge model and judge prompt. Recalibrate against human labels whenever either changes.</li>
+<li>Sampling settings of the app under test as in production. Miller: do not lower the temperature just to make eval scores less noisy (“don't touch the thermostat”); run more trials instead.</li>
+</ul>
+<p><b>What to monitor.</b></p>
+<ul>
+<li>Pass rate per suite and per category (refunds, shipping), with its standard error and task count.</li>
+<li>Judge–human agreement, reported as true-positive and true-negative rates separately: Hamel warns raw agreement misleads when most outputs pass.</li>
+<li>Infrastructure-error rate, apart from model failures.</li>
+<li>Saturation: suites near 100% that no longer move.</li>
+</ul>
+<p><b>Mistakes reported by people who run evals.</b></p>
+<ul>
+<li>Dashboards of many 1–5 scores nobody can act on (Hamel: “too many metrics”, “arbitrary scoring systems”).</li>
+<li>Developers acting as the domain expert instead of the person who knows what good looks like.</li>
+<li>Off-the-shelf metrics that do not reflect what users or the business care about.</li>
+<li>Not reading transcripts. Anthropic: you will not know if your graders work until you read the transcripts and grades from many trials.</li>
+<li>Class-imbalanced suites: only testing that the bot refunds, never that it refuses (Anthropic's web-search example of under- vs over-triggering).</li>
+</ul>
+</section>
+
+<section>
+<div class="sh c-blue"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3 2.5c-.6.2-.5.8-.5 1.5M12 17v.5"/></svg></div><span class="t">FAQ</span></div>
+<h2>Questions interviewers ask</h2>
+<dl class="faq">
+<div><dt>Using an LLM to grade an LLM is circular. Why trust it?</dt><dd>You don't trust it by default: you trust it after measuring its agreement with human expert labels on held-out examples. Zheng et al. found GPT-4 as judge agreed with humans 85% of the time on non-tie votes, above the 81% humans agreed with each other. Hamel Husain iterates the judge prompt with expert critiques until agreement passes 90%, and reports true-positive and true-negative rates apart. Recheck whenever the judge model, prompt or data change. <a href="https://arxiv.org/abs/2306.05685">Zheng et al.</a>, <a href="https://hamel.dev/blog/posts/llm-judge/">Husain</a></dd></div>
+<div><dt>What biases affect LLM judges, and how do you reduce them?</dt><dd>Position, verbosity and self-preference, plus weak grading of maths and reasoning. Swap answer order and count a win only when both orders agree; use few-shot examples (GPT-4's position consistency rose from 65% to 77.5%); give a reference answer for maths (failures fell from 70% to 15%); prefer a different model family as judge when self-preference matters. <a href="https://arxiv.org/abs/2306.05685">Zheng et al.</a></dd></div>
+<div><dt>How do you decide a feature is good enough to ship, and how do you wire that into CI?</dt><dd>Gate on a regression suite that runs on every change and must stay near 100%, with thresholds set as a product decision. Cheap code assertions run on every commit, judge and human review on a cadence, A/B tests after big changes (Hamel's three levels). Compare versions with paired differences and an error bar, not two raw percentages. <a href="https://hamel.dev/blog/posts/evals/">Husain</a>, <a href="https://arxiv.org/abs/2411.00640">Miller</a></dd></div>
+<div><dt>The eval score went up but users complain more. What happened?</dt><dd>The suite no longer represents production, or the grader rewards the wrong thing. Check whether the complaints fall in categories the suite lacks (turn those traces into tasks), whether the judge prefers longer answers (verbosity bias), and whether the gain is inside the error bar. Read transcripts of the “passing” cases. <a href="https://www.anthropic.com/engineering/demystifying-evals-for-ai-agents">Anthropic</a></dd></div>
+<div><dt>How do you build a representative eval set, and how big?</dt><dd>Start from real failures and what you already test by hand: 20–50 tasks is enough while changes have large effects. Balance it (should refund / should not refund), make each task unambiguous enough that two experts give the same verdict, and grow it from production failures. Detecting small differences needs hundreds to ~1,000 tasks; compute it with a power analysis. <a href="https://www.anthropic.com/engineering/demystifying-evals-for-ai-agents">Anthropic</a>, <a href="https://arxiv.org/abs/2411.00640">Miller</a></dd></div>
+<div><dt>Your judge gives different scores to the same input on each run. How do you fix it?</dt><dd>Narrow the question and make it binary, add expert critiques as few-shot examples, split one judge into one per dimension, and give it an “Unknown” option. Hamel notes nobody can act on a 3 versus a 4; Zheng et al. show few-shot examples raise consistency. If noise remains, run the judge several times and report the error bar. <a href="https://hamel.dev/blog/posts/llm-judge/">Husain</a>, <a href="https://www.anthropic.com/engineering/demystifying-evals-for-ai-agents">Anthropic</a></dd></div>
+<div><dt>Pairwise comparison or absolute scoring?</dt><dd>It depends on the decision. Pairwise (A vs B) fits choosing between two prompts or models, but needs position swapping. Absolute pass/fail against a rubric fits regression gates and tracking over time, because the score does not depend on what it was compared with. <a href="https://arxiv.org/abs/2306.05685">Zheng et al.</a></dd></div>
+<div><dt>When do you use exact match, an LLM judge, or a human?</dt><dd>Code checks wherever the criterion is checkable, an LLM judge where it is not, humans to calibrate the judge and for high-stakes calls. Anthropic: deterministic graders where possible, LLM graders where necessary, humans judiciously. <a href="https://www.anthropic.com/engineering/demystifying-evals-for-ai-agents">Anthropic</a></dd></div>
+<div><dt>What is the difference between pass@k and pass^k?</dt><dd>pass@k is the chance at least one of k trials succeeds and rises with k; pass^k is the chance all k succeed and falls with k. Use pass^k for agents that act for customers, pass@k when a human or verifier picks one good attempt. <a href="https://arxiv.org/abs/2107.03374">Chen et al.</a>, <a href="https://arxiv.org/abs/2406.12045">Yao et al.</a></dd></div>
+<div><dt>Capability evals versus regression evals?</dt><dd>Capability evals measure what the system cannot yet do reliably and start with low pass rates; regression evals protect what already works and should stay near 100%. Tasks graduate from the first to the second. <a href="https://www.anthropic.com/engineering/demystifying-evals-for-ai-agents">Anthropic</a></dd></div>
+</dl>
+</section>
+
+<section>
+<div class="sh c-purple"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 5h16v14H4z"/><path d="M8 9h8M8 13h5"/></svg></div><span class="t">Terms</span></div>
+<h2>Vocabulary</h2>
+<dl class="terms">
+<dt>Eval</dt><dd>A test that gives an AI system an input and grades its output. <i>Avoid: “benchmark” for your own suite.</i></dd>
+<dt>Task</dt><dd>One test case: inputs plus success criteria. <i>Avoid: “prompt”.</i></dd>
+<dt>Trial</dt><dd>One attempt at a task; tasks get several because output varies. <i>Avoid: “retry”.</i></dd>
+<dt>Grader</dt><dd>Logic that scores one aspect of a trial: code, model or human. <i>Avoid: “metric” for the checker itself.</i></dd>
+<dt>Transcript</dt><dd>The complete record of a trial: messages, tool calls, reasoning. <i>Avoid: “log”.</i></dd>
+<dt>Trace</dt><dd>A logged sequence of events in a real or test run; often used as a synonym for transcript.</dd>
+<dt>Outcome</dt><dd>The final state of the environment after a trial, such as a refund row in the database.</dd>
+<dt>Eval harness</dt><dd>The infrastructure that runs tasks, records transcripts, grades and aggregates.</dd>
+<dt>Agent harness</dt><dd>The scaffold that lets a model act as an agent; evaluating an agent evaluates model and harness together. <i>Avoid: confusing it with the eval harness.</i></dd>
+<dt>Eval suite</dt><dd>A collection of tasks that measures one capability or behaviour.</dd>
+<dt>Capability eval</dt><dd>A suite that measures what the system cannot yet do reliably; starts low.</dd>
+<dt>Regression eval</dt><dd>A suite that checks existing behaviour still works; should be near 100%.</dd>
+<dt>Code-based grader</dt><dd>A deterministic check written in code: string match, tool-call check, test run.</dd>
+<dt>LLM-as-judge</dt><dd>A model call that grades another model's output against a rubric. <i>Avoid: “AI grading” without saying which model and prompt.</i></dd>
+<dt>Pairwise comparison</dt><dd>A judge picks the better of two outputs for the same input.</dd>
+<dt>Position bias</dt><dd>A judge's tendency to favour an answer because of where it appears.</dd>
+<dt>Verbosity bias</dt><dd>A judge's tendency to favour longer answers.</dd>
+<dt>Self-enhancement bias</dt><dd>A judge's tendency to favour answers from its own model.</dd>
+<dt>Critique shadowing</dt><dd>Hamel Husain's process of building a judge from a domain expert's pass/fail labels and written critiques.</dd>
+<dt>pass@k</dt><dd>Probability that at least one of k trials succeeds.</dd>
+<dt>pass^k</dt><dd>Probability that all k trials succeed.</dd>
+<dt>Standard error</dt><dd>The expected spread of a measured mean if you redrew the tasks; √(p(1−p)/n) for pass/fail.</dd>
+<dt>Confidence interval</dt><dd>mean ± 1.96·SE: the range that holds the true score 95% of the time. <i>Avoid: “margin” without saying which level.</i></dd>
+<dt>Paired difference</dt><dd>Comparing two versions task by task rather than comparing their averages; smaller error when scores correlate.</dd>
+<dt>Power analysis</dt><dd>Computing how many tasks you need to detect a given difference.</dd>
+<dt>Saturation</dt><dd>A suite every version passes, so it no longer shows improvement.</dd>
+<dt>Vibe check</dt><dd>Judging a change by trying a few inputs by hand. <i>Avoid: “manual QA” for it.</i></dd>
+<dt>A/B test</dt><dd>Showing two versions to real users and comparing what they do.</dd>
+</dl>
+</section>
+
+<section>
+<div class="sh c-green"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 12l3 3 5-6"/></svg></div><span class="t">Check</span></div>
+<h2>Apply it to a new case</h2>
+
+<div class="q" data-right="1">
+<p class="qt">1. A team's coding assistant generates 5 candidate patches per bug and a human reviewer picks one. Which metric fits?</p>
+<button>pass^5: every candidate must pass</button>
+<button>pass@5: at least one candidate passes</button>
+<button>pass@1 only</button>
+<div class="why">pass@5. A human picks one, so one good candidate is enough. pass^k would punish the system for failed candidates nobody ships.</div>
+</div>
+
+<div class="q" data-right="2">
+<p class="qt">2. Prompt B scores 78% and prompt A 74% on the same 50 tasks. What do you do before claiming B is better?</p>
+<button>Ship B: 4 points is a clear gain</button>
+<button>Rerun A at temperature 0 to remove noise</button>
+<button>Compute the paired difference and its standard error per task</button>
+<div class="why">With 50 tasks the standard error of each score is around 6 points, so 4 points may be noise. Pair the scores per task (both prompts saw the same tasks) and check the z-value. Lowering temperature changes the system you are measuring; Miller advises against it.</div>
+</div>
+
+<div class="q" data-right="0">
+<p class="qt">3. A new “summarise the ticket” task passes 0 of 100 trials. What is the most likely cause?</p>
+<button>The task or its grader is broken</button>
+<button>The model is incapable of summarising</button>
+<button>You need more trials</button>
+<div class="why">Anthropic: 0% over many trials is most often a broken task, not an incapable agent. Read a few transcripts and check that a reference solution passes the grader.</div>
+</div>
+
+<div class="q" data-right="1">
+<p class="qt">4. Your judge agrees with the expert on 94% of outputs. 95% of outputs are passes. Is the judge good?</p>
+<button>Yes, 94% is above the 90% bar</button>
+<button>Not known yet: check how many real failures it catches</button>
+<button>No, judges should hit 100%</button>
+<div class="why">A judge that always says PASS would score 95% here. Report true-negative rate (failures caught) apart from true-positive rate, as Hamel Husain recommends for imbalanced data.</div>
+</div>
+
+<div class="q" data-right="2">
+<p class="qt">5. ShopBot trials all write to one shared test database. Trial 2 of t01 fails with “refund already exists”. What is wrong?</p>
+<button>The bot regressed on t01</button>
+<button>The grader is too strict</button>
+<button>Trials are not isolated, so trial 2 sees trial 1's outcome</button>
+<div class="why">Each trial should start from a clean environment. Shared state makes failures correlated and the measurement is of the harness, not the bot.</div>
+</div>
+
+<div class="q" data-right="0">
+<p class="qt">6. You want to detect a 3-point improvement between two prompts with 95% confidence and 80% power. Your suite has 60 tasks. What changes?</p>
+<button>Many more tasks: on the order of 1,000</button>
+<button>Nothing: 60 tasks with 5 trials each is plenty</button>
+<button>Use a bigger judge model</button>
+<div class="why">Miller's power analysis gives about 969 questions for a 3-point difference; the lesson's ShopBot numbers give 1,112. More trials per task reduce only the per-task randomness, not the variation between tasks.</div>
+</div>
+</section>
+
+<section>
+<div class="sh c-sand"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 4h10l4 4v12H5z"/><path d="M9 12h6M9 16h6"/></svg></div><span class="t">Sources</span></div>
+<h2>Primary sources</h2>
+<ol class="src">
+<li><a href="https://www.anthropic.com/engineering/demystifying-evals-for-ai-agents">Anthropic Engineering, “Demystifying evals for AI agents” (Jan 2026)</a> <span class="next">Read next</span> — vocabulary, grader types, pass^k, isolation, saturation.</li>
+<li><a href="https://hamel.dev/blog/posts/evals/">Hamel Husain, “Your AI Product Needs Evals” (2024)</a> — three levels, Rechat assertions, looking at data.</li>
+<li><a href="https://hamel.dev/blog/posts/llm-judge/">Hamel Husain, “Creating a LLM-as-a-Judge That Drives Business Results”</a> — critique shadowing, binary judgments.</li>
+<li><a href="https://arxiv.org/abs/2306.05685">Zheng et al., “Judging LLM-as-a-Judge with MT-Bench and Chatbot Arena” (2023)</a> — judge types, biases, agreement numbers.</li>
+<li><a href="https://arxiv.org/abs/2411.00640">Miller, “Adding Error Bars to Evals” (2024)</a> — standard errors, paired comparison, power analysis.</li>
+<li><a href="https://arxiv.org/abs/2107.03374">Chen et al., “Evaluating Large Language Models Trained on Code” (2021)</a> — pass@k and its unbiased estimator.</li>
+<li><a href="https://arxiv.org/abs/2406.12045">Yao et al., “τ-bench” (2024)</a> — pass^k.</li>
+<li><a href="https://developers.openai.com/api/docs/guides/evaluation-best-practices">OpenAI, “Evaluation best practices”</a> — why nondeterminism breaks traditional testing.</li>
+</ol>
+</section>
+
+</main>
+<script>
+document.querySelectorAll('.q').forEach(function (q) {
+  var right = parseInt(q.getAttribute('data-right'), 10);
+  q.querySelectorAll('button').forEach(function (b, i) {
+    b.addEventListener('click', function () {
+      if (q.classList.contains('done')) return;
+      q.classList.add('done');
+      b.classList.add(i === right ? 'right' : 'wrong');
+      if (i !== right) q.querySelectorAll('button')[right].classList.add('right');
+    });
+  });
+});
+</script>
+</body>
+</html>

@@ -42,6 +42,7 @@ const DARK = {
   "#946108": "#F0B35A",
   "#0F161E": "#111219", // bloco de código
   "#D9DFE5": "#D9DFE5",
+  "#8C9AA9": "#8A8FAE", // comentário no bloco de código
   "#E2C58F": "#E2C58F",
   "#8FB4E8": "#8FB4E8",
   "#8FB4E3": "#8FB4E3",

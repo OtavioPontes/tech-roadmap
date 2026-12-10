@@ -5,6 +5,19 @@ import type { Lesson } from "./types";
 // Mais recente primeiro.
 export const lessons: Lesson[] = [
   {
+    slug: "llm-evals",
+    title: {
+      pt: "Evals: como saber que uma mudança melhorou o app com LLM",
+      en: "Evals: how to know a change made your LLM app better",
+    },
+    summary: {
+      pt: "Tarefas, trials, graders e margem de erro: como medir um app com LLM em vez de confiar em cinco conversas à mão.",
+      en: "Tasks, trials, graders and error bars: how to measure an LLM app instead of trusting five hand-typed chats.",
+    },
+    topic: "ai-system-design",
+    date: "2026-12-10",
+  },
+  {
     slug: "rag",
     title: {
       pt: "RAG: respostas a partir dos seus documentos",
