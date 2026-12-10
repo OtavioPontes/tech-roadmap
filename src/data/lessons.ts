@@ -5,6 +5,19 @@ import type { Lesson } from "./types";
 // Mais recente primeiro.
 export const lessons: Lesson[] = [
   {
+    slug: "rag",
+    title: {
+      pt: "RAG: respostas a partir dos seus documentos",
+      en: "RAG: answers from your own documents",
+    },
+    summary: {
+      pt: "Como fazer um LLM responder com base nos seus documentos, atualizados e citáveis, sem retreinar o modelo.",
+      en: "How to make an LLM answer from your own documents, up to date and citable, without retraining the model.",
+    },
+    topic: "rag",
+    date: "2026-12-10",
+  },
+  {
     slug: "harness-engineering",
     title: {
       pt: "Harness engineering: o que um agente de código precisa em volta do modelo",

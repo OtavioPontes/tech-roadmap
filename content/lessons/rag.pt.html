@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RAG: Retrieval-Augmented Generation</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&family=Oxanium:wght@600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    color-scheme: light;
+    --bg:#FFFFFF; --subtle:#F5F7F9;
+    --ink:#1B2632; --body:#263444; --muted:#4A5D72; --faint:#677A8E;
+    --line:#E3E8ED; --line2:#CBD3DB;
+    --sand-bg:#FCFAF7; --sand-bd:#E6D5C1; --sand-tx:#5B4630;
+    --terms:#5A4BD1; --terms-bg:#ECEAFB;
+    --ok:#2F8A5B; --ok-bg:#E3F3EA; --bad:#B83A31; --bad-bg:#FBE6E3;
+    --focus:#3767A8;
+    --blue:#3767A8; --amber:#946108; --purple:#5A4BD1; --green:#2F8A5B; --teal:#0E7C86; --sandc:#8A6A3F;
+    --r:4px;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--body);font:16px/1.65 Onest,system-ui,-apple-system,"Segoe UI",sans-serif}
+  main{max-width:760px;margin:0 auto;padding:48px 16px 80px}
+  h1,h2{color:var(--ink);letter-spacing:-0.03em;text-wrap:balance;margin:0}
+  h1{font-weight:700;font-size:clamp(24px,3.4vw,30px);line-height:1.2}
+  h2{font-weight:600;font-size:20px;line-height:1.3;margin:6px 0 12px}
+  .promise{color:var(--muted);margin:10px 0 28px;font-size:17px}
+  section{margin-top:44px}
+  .sh{display:flex;align-items:center;gap:10px;font:600 12px/1 Oxanium,system-ui,sans-serif;text-transform:uppercase;letter-spacing:.08em;color:var(--c)}
+  .ic{width:26px;height:26px;border-radius:var(--r);display:grid;place-items:center;background:color-mix(in srgb,var(--c) 12%,var(--bg))}
+  .ic svg{width:16px;height:16px;stroke:var(--c);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  h3{font-weight:600;font-size:17px;line-height:1.35;color:var(--ink);letter-spacing:-0.015em;margin:32px 0 10px}
+  p{margin:0 0 14px}
+  ul,ol{padding-left:20px;margin:0 0 16px}
+  li{margin-bottom:8px}
+  .tw{overflow-x:auto;margin:8px 0 18px}
+  .tw table{min-width:640px;margin:0}
+  code,.mono{font-family:"JetBrains Mono",ui-monospace,Consolas,monospace;font-size:.9em;font-variant-numeric:tabular-nums;font-variant-ligatures:none}
+  :not(pre)>code{background:var(--subtle);border:1px solid var(--line);border-radius:var(--r);padding:1px 5px;color:var(--ink);white-space:nowrap}
+  pre{background:#0F161E;color:#D9DFE5;border-radius:var(--r);padding:14px 16px;overflow-x:auto;font:13.5px/1.6 "JetBrains Mono",ui-monospace,Consolas,monospace;font-variant-ligatures:none;margin:0 0 16px}
+  pre .k{color:#8FB4E3} pre .s{color:#E2C58F} pre .e{color:#F0A39C} pre .c{color:#7E8C9A} pre .g{color:#9FD6B4}
+  .label{display:inline-block;font:500 12px/1.6 Onest,system-ui,sans-serif;color:var(--muted);border:1px solid var(--line2);border-radius:var(--r);padding:0 6px;margin-bottom:6px}
+  figure{margin:16px 0 20px;border:1px solid var(--line);border-radius:var(--r);padding:12px;background:var(--bg)}
+  figure svg{display:block;width:100%;height:auto}
+  .key{background:var(--sand-bg);border:1px solid var(--sand-bd);border-radius:var(--r);padding:16px 18px;margin:20px 0}
+  .key b{display:block;color:var(--sand-tx);font-weight:600;margin-bottom:4px}
+  .key p{margin:0;color:var(--sand-tx)}
+  table{border-collapse:collapse;width:100%;margin:8px 0 18px;font-size:14.5px}
+  th,td{border:1px solid var(--line);padding:7px 10px;text-align:left;vertical-align:top}
+  th{background:var(--subtle);color:var(--ink);font-weight:500}
+  td.num{font-family:"JetBrains Mono",monospace;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .ok{color:var(--ok);font-weight:500} .bad{color:var(--bad);font-weight:500}
+  ul.fix{padding:0;list-style:none;margin:0 0 16px}
+  ul.fix li{border:1px solid var(--line);border-radius:var(--r);padding:10px 14px;margin-bottom:8px}
+  ul.fix li b{color:var(--ink);font-weight:500}
+  ul.fix .rm{display:block;color:var(--ok);font-size:14px;margin-top:2px}
+  .bubble{border:1px solid var(--line);border-radius:var(--r);padding:10px 14px;margin:0 0 10px;background:var(--subtle)}
+  .bubble.bot-bad{background:var(--bad-bg);border-color:var(--bad);color:var(--ink)} .bubble.bot-bad small{color:#8E2B24}
+  .bubble.bot-ok{background:var(--ok-bg);border-color:var(--ok);color:var(--ink)} .bubble.bot-ok small{color:#22683F}
+  .bubble small{display:block;font-size:12px;font-weight:500;color:var(--muted);margin-bottom:2px}
+  :focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+  dl.terms{margin:12px 0 0}
+  dl.terms div{border-top:1px solid var(--line);padding:10px 0}
+  dl.terms dt{color:var(--terms);font-weight:500}
+  dl.terms dd{margin:2px 0 0}
+  dl.terms .avoid{color:var(--faint);font-size:14px}
+  .q{border:1px solid var(--line);border-radius:var(--r);padding:14px 16px;margin-bottom:14px}
+  .q p.qt{color:var(--ink);font-weight:500;margin-bottom:10px}
+  .opt{display:block;width:100%;text-align:left;font:15px/1.45 Onest,system-ui,sans-serif;color:var(--body);background:var(--bg);border:1px solid var(--line2);border-radius:var(--r);padding:9px 12px;margin-bottom:6px;cursor:pointer}
+  .opt:hover{border-color:var(--blue)}
+  .opt.right{background:var(--ok-bg);border-color:var(--ok);color:var(--ok)}
+  .opt.wrong{background:var(--bad-bg);border-color:var(--bad);color:var(--bad)}
+  .why{display:none;margin-top:8px;color:var(--muted);font-size:15px}
+  .q.done .why{display:block}
+  .faq{margin:12px 0 0}
+  .faq div{border-top:1px solid var(--line);padding:12px 0}
+  .faq dt{color:var(--ink);font-weight:500}
+  .faq dd{margin:4px 0 0}
+  ol.src{padding-left:20px} ol.src li{margin-bottom:8px}
+  .next{display:inline-block;font-size:12px;font-weight:500;color:var(--sand-tx);background:var(--sand-bg);border:1px solid var(--sand-bd);border-radius:var(--r);padding:0 6px;margin-left:6px}
+  a{color:var(--blue)}
+  @media print{
+    .why{display:block!important}
+    main{padding-top:0}
+  }
+</style>
+</head>
+<body>
+<main>
+
+<h1>RAG: Retrieval-Augmented Generation</h1>
+<p class="promise">Como fazer um modelo de linguagem responder com base nos seus documentos, atualizados e citáveis, sem retreinar o modelo.</p>
+
+<!-- MAP -->
+<figure aria-label="Mapa: a pergunta passa pelo retriever, que busca trechos no índice, antes de chegar ao LLM">
+<svg viewBox="0 0 720 230" font-family="Onest, system-ui, sans-serif" font-size="14">
+  <defs>
+    <marker id="ab" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#3767A8"/></marker>
+    <marker id="as" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#C9A96E"/></marker>
+  </defs>
+  <rect x="10" y="40" width="110" height="50" rx="4" fill="#F5F7F9" stroke="#CBD3DB"/>
+  <text x="65" y="70" text-anchor="middle" fill="#263444">Usuário</text>
+  <path d="M120 65 L188 65" stroke="#3767A8" stroke-width="1.6" marker-end="url(#ab)"/>
+  <rect x="190" y="30" width="170" height="70" rx="4" fill="#FCFAF7" stroke="#C9A96E" stroke-width="2"/>
+  <text x="275" y="61" text-anchor="middle" fill="#5B4630" font-weight="600">Retriever</text>
+  <text x="275" y="80" text-anchor="middle" fill="#5B4630" font-size="12">busca os trechos certos</text>
+  <path d="M275 100 L275 148" stroke="#3767A8" stroke-width="1.6" marker-end="url(#ab)"/>
+  <rect x="190" y="150" width="170" height="60" rx="4" fill="#FCFAF7" stroke="#C9A96E" stroke-width="2"/>
+  <text x="275" y="176" text-anchor="middle" fill="#5B4630" font-weight="600">Índice</text>
+  <text x="275" y="195" text-anchor="middle" fill="#5B4630" font-size="12">trechos + vetores</text>
+  <rect x="10" y="155" width="130" height="50" rx="4" fill="#F5F7F9" stroke="#CBD3DB"/>
+  <text x="75" y="185" text-anchor="middle" fill="#263444">Docs da empresa</text>
+  <path d="M140 180 L188 180" stroke="#3767A8" stroke-width="1.6" marker-end="url(#ab)"/>
+  <path d="M360 65 L458 65" stroke="#C9A96E" stroke-width="1.6" marker-end="url(#as)"/>
+  <text x="409" y="56" text-anchor="middle" fill="#5B4630" font-size="12">+ trechos</text>
+  <rect x="460" y="40" width="100" height="50" rx="4" fill="#F5F7F9" stroke="#CBD3DB"/>
+  <text x="510" y="70" text-anchor="middle" fill="#263444">LLM</text>
+  <path d="M560 65 L608 65" stroke="#C9A96E" stroke-width="1.6" marker-end="url(#as)"/>
+  <rect x="610" y="40" width="100" height="50" rx="4" fill="#F5F7F9" stroke="#CBD3DB"/>
+  <text x="660" y="62" text-anchor="middle" fill="#263444">Resposta</text>
+  <text x="660" y="79" text-anchor="middle" fill="#677A8E" font-size="12">com fonte</text>
+</svg>
+</figure>
+
+<!-- 1 -->
+<section>
+  <div class="sh" style="--c:var(--blue)"><span class="ic"><svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2z"/></svg></span>Cenário</div>
+  <h2>O assistente da Central de Ajuda de um app de clínica</h2>
+  <p>O app <b>Clínica Sol</b> ganhou um chat de suporte. Atrás dele está um LLM de uso geral, chamado por API. A empresa tem uma Central de Ajuda com cerca de <span class="mono">400</span> artigos de <span class="mono">~1.000</span> tokens cada, ou seja, <span class="mono">~400.000</span> tokens de texto. Três desses artigos importam para o exemplo (números e textos inventados para a lição):</p>
+  <table>
+    <tr><th>Arquivo</th><th>O que diz</th></tr>
+    <tr><td class="num">relatorios.md</td><td>Para exportar o relatório de sessões em PDF: paciente → Relatórios → período → Exportar PDF.</td></tr>
+    <tr><td class="num">agenda.md</td><td>Para remarcar, segure a sessão na agenda e arraste.</td></tr>
+    <tr><td class="num">erros.md</td><td>O código <code>ERR-417</code> aparece quando o PDF passa de 20 MB; reduza o período e exporte de novo.</td></tr>
+  </table>
+  <p>Uma terapeuta escreve no chat: <i>“deu ERR-417 ao exportar o PDF”</i>.</p>
+</section>
+
+<!-- 2 -->
+<section>
+  <div class="sh" style="--c:var(--amber)"><span class="ic"><svg viewBox="0 0 24 24"><path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg></span>O que quebra</div>
+  <h2>O modelo responde com confiança e erra</h2>
+  <div class="bubble"><small>Terapeuta</small>deu ERR-417 ao exportar o PDF</div>
+  <div class="bubble bot-bad"><small>Assistente, só com o LLM</small>O erro ERR-417 indica falta de permissão de armazenamento. Vá em Configurações → Privacidade → Arquivos e ative o acesso.</div>
+  <p>A tela “Privacidade → Arquivos” não existe no app. A causa real (PDF acima de 20 MB) está em <code>erros.md</code>, que o modelo nunca viu. E a resposta não diz de onde veio: a terapeuta não tem como desconfiar.</p>
+  <p>A primeira ideia é colar a Central inteira no prompt a cada pergunta. São <span class="mono">400.000</span> tokens por mensagem, para uma resposta que depende de duas frases.</p>
+</section>
+
+<!-- 3 -->
+<section>
+  <div class="sh" style="--c:var(--purple)"><span class="ic"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg></span>Por que quebra</div>
+  <h2>O conhecimento do modelo está congelado nos pesos</h2>
+  <p>Tudo o que um LLM “sabe” foi comprimido nos parâmetros durante o treino. O paper que deu nome ao RAG lista três limites dessa <b>memória paramétrica</b>: ela não pode ser facilmente ampliada ou revisada, não mostra de onde veio uma resposta, e produz alucinações (<a href="https://arxiv.org/abs/2005.11401">Lewis et al., 2020</a>). No exemplo:</p>
+  <ul>
+    <li><b>Ampliar/revisar</b>: <code>ERR-417</code> é um código interno, criado depois do treino. Só entraria no modelo retreinando.</li>
+    <li><b>Proveniência</b>: a resposta não aponta para nenhum artigo, então ninguém consegue conferir.</li>
+    <li><b>Alucinação</b>: sem o fato, o modelo gera o texto mais plausível, não o verdadeiro.</li>
+  </ul>
+  <p>Colar tudo no prompt também tem limite. A Anthropic sugere isso só quando a base tem menos de <span class="mono">200.000</span> tokens (<a href="https://www.anthropic.com/news/contextual-retrieval">Contextual Retrieval</a>); a Clínica Sol tem o dobro. E mesmo cabendo, modelos usam pior a informação que fica no meio de um contexto longo do que a que fica no começo ou no fim (<a href="https://arxiv.org/abs/2307.03172">Liu et al., “Lost in the Middle”</a>).</p>
+</section>
+
+<!-- 4 -->
+<section>
+  <div class="sh" style="--c:var(--teal)"><span class="ic"><svg viewBox="0 0 24 24"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1"/></svg></span>O nome</div>
+  <h2>Retrieval-Augmented Generation</h2>
+  <p><b>RAG</b> é a técnica de, a cada pergunta, <b>buscar</b> (retrieval) os trechos relevantes de uma base externa e entregá-los ao modelo junto com a pergunta, para que ele <b>gere</b> (generation) a resposta a partir deles. O termo vem de Lewis et al. (Facebook AI, NeurIPS 2020), que combinaram uma memória paramétrica (o gerador) com uma memória <b>não paramétrica</b>: um índice vetorial da Wikipédia acessado por um retriever neural.</p>
+  <div class="key">
+    <b>Ideia central</b>
+    <p>Separe o que o modelo sabe fazer (ler, raciocinar, escrever) do que ele precisa saber (os fatos). Os fatos ficam num índice que você atualiza como um banco de dados; o modelo só lê os trechos que importam para esta pergunta.</p>
+  </div>
+</section>
+
+<!-- 5 -->
+<section>
+  <div class="sh" style="--c:var(--green)"><span class="ic"><svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg></span>Como resolve</div>
+  <h2>Indexar uma vez, buscar a cada pergunta</h2>
+  <figure aria-label="Pipeline: indexação offline e consulta online">
+  <svg viewBox="0 0 720 250" font-family="Onest, system-ui, sans-serif" font-size="13">
+    <defs>
+      <marker id="b2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#3767A8"/></marker>
+      <marker id="s2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#C9A96E"/></marker>
+    </defs>
+    <text x="10" y="22" fill="#677A8E" font-size="12">INDEXAÇÃO (quando um artigo muda)</text>
+    <g fill="#F5F7F9" stroke="#CBD3DB">
+      <rect x="10" y="34" width="120" height="46" rx="4"/><rect x="170" y="34" width="120" height="46" rx="4"/><rect x="330" y="34" width="120" height="46" rx="4"/>
+    </g>
+    <rect x="490" y="34" width="150" height="46" rx="4" fill="#FCFAF7" stroke="#C9A96E" stroke-width="2"/>
+    <g text-anchor="middle" fill="#263444">
+      <text x="70" y="62">400 artigos</text><text x="230" y="55">quebrar em</text><text x="230" y="71">chunks</text><text x="390" y="55">embedding</text><text x="390" y="71">+ BM25</text>
+    </g>
+    <text x="565" y="62" text-anchor="middle" fill="#5B4630" font-weight="600">Índice</text>
+    <g stroke="#3767A8" stroke-width="1.6" marker-end="url(#b2)"><path d="M130 57 L168 57"/><path d="M290 57 L328 57"/><path d="M450 57 L488 57"/></g>
+    <text x="10" y="128" fill="#677A8E" font-size="12">CONSULTA (a cada pergunta)</text>
+    <g fill="#F5F7F9" stroke="#CBD3DB">
+      <rect x="10" y="140" width="120" height="46" rx="4"/><rect x="330" y="140" width="120" height="46" rx="4"/><rect x="490" y="140" width="100" height="46" rx="4"/><rect x="620" y="140" width="90" height="46" rx="4"/>
+    </g>
+    <rect x="170" y="140" width="120" height="46" rx="4" fill="#FCFAF7" stroke="#C9A96E" stroke-width="2"/>
+    <g text-anchor="middle" fill="#263444">
+      <text x="70" y="161">“deu ERR-417</text><text x="70" y="177">ao exportar…”</text>
+      <text x="390" y="161">prompt =</text><text x="390" y="177">regra + trechos</text>
+      <text x="540" y="168">LLM</text><text x="665" y="161">resposta</text><text x="665" y="177">+ [erros.md]</text>
+    </g>
+    <text x="230" y="161" text-anchor="middle" fill="#5B4630" font-weight="600">buscar top-k</text>
+    <text x="230" y="177" text-anchor="middle" fill="#5B4630" font-size="12">vetor + BM25</text>
+    <path d="M130 163 L168 163" stroke="#3767A8" stroke-width="1.6" marker-end="url(#b2)"/>
+    <path d="M230 138 L230 100 L560 100 L560 82" stroke="#3767A8" stroke-width="1.6" fill="none" marker-end="url(#b2)"/>
+    <path d="M590 82 L590 112 L262 112 L262 138" stroke="#C9A96E" stroke-width="1.6" fill="none" marker-end="url(#s2)"/>
+    <g stroke="#C9A96E" stroke-width="1.6" marker-end="url(#s2)"><path d="M290 163 L328 163"/><path d="M450 163 L488 163"/><path d="M590 163 L618 163"/></g>
+    <text x="360" y="230" text-anchor="middle" fill="#677A8E" font-size="12">azul = pedido/dado indo · areia = resultado voltando</text>
+  </svg>
+  </figure>
+  <ul class="fix">
+    <li><b>Indexar os artigos fora do modelo.</b> Cada artigo vira trechos (chunks), e cada trecho vira um vetor e uma entrada num índice de palavras.<span class="rm">Remove “o modelo não conhece ERR-417”: o fato agora existe, fora dos pesos.</span></li>
+    <li><b>Buscar só os k trechos mais parecidos com a pergunta.</b><span class="rm">Remove “400.000 tokens por pergunta”: entram alguns trechos, não a Central inteira, e o relevante não fica perdido no meio.</span></li>
+    <li><b>Instruir: “responda só com base nos trechos, cite a fonte, diga que não sabe se não estiver lá”.</b><span class="rm">Remove a falta de proveniência: a resposta aponta para <code>erros.md</code>, que a terapeuta pode abrir.</span></li>
+    <li><b>Quando um artigo muda, reindexar só ele.</b><span class="rm">Remove o conhecimento congelado. No paper, trocar o índice da Wikipédia de 2016 pelo de 2018 foi o bastante para o modelo responder sobre os líderes mundiais de 2018 (68% de acerto contra 4% com o índice antigo), sem retreinar nada.</span></li>
+  </ul>
+  <div class="bubble bot-ok"><small>Assistente, com RAG</small>O ERR-417 aparece quando o PDF passa de 20 MB. Reduza o período do relatório e exporte de novo. [erros.md]</div>
+</section>
+
+<!-- DEEP DIVE -->
+<section>
+  <div class="sh" style="--c:var(--sandc)"><span class="ic"><svg viewBox="0 0 24 24"><path d="M12 2v20M2 12h20"/><circle cx="12" cy="12" r="4"/></svg></span>Deep dive</div>
+  <h2>Por dentro do pipeline, no mesmo exemplo</h2>
+
+  <h3>Mecanismo</h3>
+  <p><b>Estado guardado.</b> Para cada chunk: o texto, o id de origem (<code>erros.md#0</code>), metadados (versão, quem pode ver), o vetor de embedding e os termos para a busca por palavra (BM25). O modelo de linguagem não guarda nada entre perguntas.</p>
+  <p><b>Indexação</b>, passo a passo:</p>
+  <ol>
+    <li>Carregar o artigo e limpar (HTML, PDF, tabelas).</li>
+    <li>Quebrar em chunks, “normalmente de no máximo algumas centenas de tokens”, com uma sobreposição entre vizinhos para não cortar uma frase ao meio (<a href="https://www.anthropic.com/news/contextual-retrieval">Anthropic</a>).</li>
+    <li>Gerar o embedding de cada chunk: um vetor (1.536 dimensões no <code>text-embedding-3-small</code> da OpenAI) em que textos de sentido parecido ficam próximos.</li>
+    <li>Gravar vetor + texto + metadados num índice vetorial e construir o índice BM25.</li>
+  </ol>
+  <p><b>Consulta</b>, passo a passo:</p>
+  <ol>
+    <li>Gerar o embedding da pergunta com <i>o mesmo modelo</i> usado nos chunks.</li>
+    <li>Buscar os vizinhos mais próximos no índice vetorial (busca aproximada, ANN) e, em paralelo, os melhores por BM25.</li>
+    <li>Fundir as duas listas, por exemplo com <b>Reciprocal Rank Fusion</b>: <code>score(d) = Σ 1/(k + rank(d))</code>, com <code>k = 60</code> por padrão no Elasticsearch.</li>
+    <li>Opcional: passar os candidatos por um <b>reranker</b>, que pontua cada par (pergunta, chunk) e reordena. A Anthropic busca 150 e mantém 20.</li>
+    <li>Montar o prompt com a regra, os trechos com seus ids e a pergunta; gerar.</li>
+  </ol>
+  <p>O código abaixo roda a parte por palavra (chunking, BM25, RRF e montagem do prompt) só com a biblioteca padrão do Python. O ranking semântico vem fixo, no lugar do banco vetorial, para o exemplo rodar sem rede. Chunks de 12 palavras são pequenos de propósito, para caber na tela.</p>
+  <pre><span class="k">import</span> math, re
+<span class="k">from</span> collections <span class="k">import</span> Counter
+
+DOCS = {
+  <span class="s">"relatorios.md"</span>: <span class="s">"Relatório de sessões. Para exportar o relatório de sessões em PDF, abra o paciente, "</span>
+                   <span class="s">"toque em Relatórios, escolha o período e toque em Exportar PDF. "</span>
+                   <span class="s">"O arquivo fica salvo em Downloads."</span>,
+  <span class="s">"agenda.md"</span>: <span class="s">"Agenda. Para remarcar uma sessão, abra a agenda, segure a sessão e arraste para o novo horário."</span>,
+  <span class="s">"erros.md"</span>: <span class="s">"Erros conhecidos. O código ERR-417 aparece quando o PDF passa de 20 MB; "</span>
+              <span class="s">"reduza o período do relatório e exporte de novo."</span>,
+}
+
+<span class="k">def</span> chunk(text, size=12, overlap=3):
+    words = text.split()
+    step = size - overlap
+    <span class="k">return</span> [<span class="s">" "</span>.join(words[i:i + size]) <span class="k">for</span> i <span class="k">in</span> range(0, max(len(words) - overlap, 1), step)]
+
+<span class="k">def</span> tokens(s):
+    <span class="k">return</span> re.findall(<span class="s">r"[\w\-]+"</span>, s.lower())
+
+chunks = [(f<span class="s">"{doc}#{i}"</span>, c) <span class="k">for</span> doc, t <span class="k">in</span> DOCS.items() <span class="k">for</span> i, c <span class="k">in</span> enumerate(chunk(t))]
+
+<span class="k">def</span> bm25(query, k1=1.2, b=0.75):
+    N = len(chunks)
+    toks = [tokens(c) <span class="k">for</span> _, c <span class="k">in</span> chunks]
+    avgdl = sum(map(len, toks)) / N
+    df = Counter(t <span class="k">for</span> ts <span class="k">in</span> toks <span class="k">for</span> t <span class="k">in</span> set(ts))
+    scores = []
+    <span class="k">for</span> (cid, _), ts <span class="k">in</span> zip(chunks, toks):
+        tf = Counter(ts)
+        s = 0.0
+        <span class="k">for</span> q <span class="k">in</span> tokens(query):
+            <span class="k">if</span> q <span class="k">not in</span> tf:
+                <span class="k">continue</span>
+            idf = math.log(1 + (N - df[q] + 0.5) / (df[q] + 0.5))
+            s += idf * tf[q] * (k1 + 1) / (tf[q] + k1 * (1 - b + b * len(ts) / avgdl))
+        scores.append((cid, round(s, 2)))
+    <span class="k">return</span> sorted(scores, key=<span class="k">lambda</span> x: -x[1])
+
+<span class="k">def</span> rrf(rankings, k=60):
+    score = Counter()
+    <span class="k">for</span> ranking <span class="k">in</span> rankings:
+        <span class="k">for</span> rank, cid <span class="k">in</span> enumerate(ranking, start=1):
+            score[cid] += 1 / (k + rank)
+    <span class="k">return</span> [(cid, round(s, 4)) <span class="k">for</span> cid, s <span class="k">in</span> score.most_common()]
+
+q = <span class="s">"deu ERR-417 ao exportar o PDF"</span>
+lex = bm25(q)
+<span class="c"># ranking denso: em produção vem do banco vetorial; aqui fixado para o exemplo</span>
+dense = [<span class="s">"relatorios.md#0"</span>, <span class="s">"relatorios.md#1"</span>, <span class="s">"erros.md#0"</span>]
+fused = rrf([[c <span class="k">for</span> c, _ <span class="k">in</span> lex[:3]], dense])
+ctx = <span class="s">"\n"</span>.join(f<span class="s">"[{cid}] {dict(chunks)[cid]}"</span> <span class="k">for</span> cid, _ <span class="k">in</span> fused[:2])</pre>
+  <p>Saída real (Python 3, <code>-X utf8</code>):</p>
+  <pre><span class="c">chunks: 9</span>
+  erros.md#0 | Erros conhecidos. O código ERR-417 aparece quando o PDF passa de 20
+  erros.md#1 | passa de 20 MB; reduza o período do relatório e exporte de
+  erros.md#2 | e exporte de novo.
+<span class="c">  (…6 chunks de relatorios.md e agenda.md)</span>
+
+BM25 top-3: [(<span class="s">'erros.md#0'</span>, 3.02), (<span class="s">'relatorios.md#2'</span>, 2.56), (<span class="s">'relatorios.md#0'</span>, 2.39)]
+RRF:        [(<span class="s">'erros.md#0'</span>, 0.0323), (<span class="s">'relatorios.md#0'</span>, 0.0323), (<span class="s">'relatorios.md#2'</span>, 0.0161)]
+
+<span class="g">PROMPT:</span>
+Responda só com base nos trechos. Cite a fonte. Se não estiver nos trechos, diga que não sabe.
+[erros.md#0] Erros conhecidos. O código ERR-417 aparece quando o PDF passa de 20
+[relatorios.md#0] Relatório de sessões. Para exportar o relatório de sessões em PDF, abra
+Pergunta: deu ERR-417 ao exportar o PDF</pre>
+  <p>Repare na fusão: <code>erros.md#0</code> ficou em 1º no BM25 e em 3º no denso, então somou <code>1/61 + 1/63 = 0,0323</code>; <code>relatorios.md#0</code> fez o caminho inverso e empatou. O RRF usa só a posição, então não importa que o BM25 dê notas em torno de 3 e o cosseno entre 0 e 1.</p>
+  <p>Em produção, a busca semântica costuma ficar num banco. Com o <a href="https://github.com/pgvector/pgvector">pgvector</a> no PostgreSQL, a forma é esta (adaptada do README; <b>não executada nesta lição</b>):</p>
+  <pre><span class="k">CREATE EXTENSION</span> vector;
+<span class="k">CREATE TABLE</span> chunks (id text <span class="k">PRIMARY KEY</span>, body text, embedding vector(1536));
+<span class="k">CREATE INDEX ON</span> chunks <span class="k">USING</span> hnsw (embedding vector_cosine_ops) <span class="k">WITH</span> (m = 16, ef_construction = 64);
+<span class="k">SET</span> hnsw.ef_search = 100;
+<span class="k">SELECT</span> id, body <span class="k">FROM</span> chunks <span class="k">ORDER BY</span> embedding &lt;=&gt; $1 <span class="k">LIMIT</span> 20;  <span class="c">-- $1 = vetor da pergunta; &lt;=&gt; = distância de cosseno</span></pre>
+
+  <h3>Falhas</h3>
+  <p><b>O chunk certo é cortado ao meio.</b> A saída acima já mostra o problema: a causa do erro está em <code>erros.md#0</code>, mas a solução (“reduza o período”) caiu em <code>erros.md#1</code>, que não entrou no top-2. O modelo vai responder pela metade ou inventar o resto. É uma falha de <i>retrieval</i>, não de geração: o modelo nunca recebeu a frase. As correções são chunks maiores, mais sobreposição, trazer também os vizinhos do chunk encontrado, ou prefixar cada chunk com contexto do documento. A Anthropic mostra o mesmo efeito num relatório: o chunk “a receita cresceu 3%” não diz de qual empresa nem de qual trimestre.</p>
+  <p><b>Busca semântica erra códigos exatos.</b> Embeddings “podem perder correspondências exatas cruciais”, como um código de erro <code>TS-999</code> (<a href="https://www.anthropic.com/news/contextual-retrieval">Anthropic</a>). No exemplo, o ranking denso pôs <code>erros.md#0</code> só em 3º; o BM25 o pôs em 1º porque o token <code>err-417</code> aparece literalmente. Por isso a busca híbrida.</p>
+  <p><b>Trocar o modelo de embedding sem reindexar.</b> Vetores de modelos diferentes vivem em espaços diferentes: a pergunta embutida com o modelo novo comparada a chunks do modelo antigo devolve vizinhos sem sentido. Trocar de modelo exige reembutir todos os chunks. É o mesmo motivo pelo qual Lewis et al. congelaram o encoder de documentos: atualizá-lo obrigaria a reconstruir o índice periodicamente, o que é caro.</p>
+  <p><b>Filtro + índice aproximado devolve menos resultados.</b> Se a consulta filtra (só artigos que este perfil pode ver) e o índice é HNSW, o pgvector percorre um número limitado de candidatos e aplica o filtro depois; podem sobrar menos que os 20 pedidos. O README orienta ligar as varreduras iterativas (<code>hnsw.iterative_scan</code>) ou aumentar <code>ef_search</code>.</p>
+  <p><b>Índice desatualizado.</b> Um artigo apagado da Central continua respondendo se os seus chunks não forem removidos do índice. A indexação precisa tratar criação, edição e exclusão, por id de documento.</p>
+  <p><b>Timeout ou erro no retriever.</b> Se a busca falha e o código segue chamando o LLM sem trechos, voltamos ao cenário 2: resposta confiante e inventada. O caminho seguro é responder “não consegui consultar a Central agora”. RAG não garante resposta certa: garante que o modelo <i>recebeu</i> os trechos. Se o trecho certo não foi recuperado, ou se o modelo ignora a instrução, a alucinação volta.</p>
+
+  <h3>Custo</h3>
+  <p>Contas para a Central da Clínica Sol: 400.000 tokens, chunks de 300 tokens com sobreposição de 50 (passo de 250).</p>
+  <div class="tw"><table>
+    <tr><th>Item</th><th>Conta</th><th>Resultado</th></tr>
+    <tr><td>Número de chunks</td><td class="num">400.000 ÷ 250</td><td class="num">≈ 1.600</td></tr>
+    <tr><td>Embedding de toda a base (<code>text-embedding-3-small</code>)</td><td class="num">62.500 páginas/US$ × 800 tokens = 50M tokens/US$ → 0,4M tokens</td><td class="num">≈ US$ 0,008</td></tr>
+    <tr><td>Memória dos vetores (float32)</td><td class="num">1.600 × 1.536 × 4 bytes</td><td class="num">≈ 9,8 MB</td></tr>
+    <tr><td>Contexto por pergunta, top-20</td><td class="num">20 × 300</td><td class="num">6.000 tokens</td></tr>
+    <tr><td>Contexto por pergunta, base inteira</td><td class="num">400.000</td><td class="num">67× mais</td></tr>
+    <tr><td>Contextualizar os chunks (Contextual Retrieval)</td><td class="num">US$ 1,02 por M tokens × 0,4M</td><td class="num">≈ US$ 0,41, uma vez</td></tr>
+  </table></div>
+  <p>Para uma base desse tamanho, indexar é quase de graça; o que custa é o contexto de cada pergunta, e é aí que o RAG economiza. A escala muda o quadro: o índice do paper original, com 21 milhões de trechos de 100 palavras da Wikipédia, ocupava cerca de 100 GB de RAM, 36 GB depois da compressão do FAISS. A latência soma etapas: embedding da pergunta, busca, reranker (que “inevitavelmente” acrescenta latência, segundo a Anthropic) e a geração, que costuma dominar.</p>
+
+  <h3>Alternativas</h3>
+  <div class="tw"><table>
+    <tr><th>Abordagem</th><th>Como funciona</th><th>É a escolha certa quando</th></tr>
+    <tr><td>Contexto longo (colar tudo)</td><td>A base inteira vai no prompt; com prompt caching, o custo das chamadas repetidas cai.</td><td>A base tem menos de ~200.000 tokens (≈ 500 páginas) e muda pouco.</td></tr>
+    <tr><td>Fine-tuning</td><td>Ajusta os pesos do modelo com exemplos.</td><td>Você quer mudar comportamento, tom ou formato. Para fatos que mudam, herda os três limites da memória paramétrica: atualizar exige novo treino e a resposta não tem fonte.</td></tr>
+    <tr><td>Só busca por palavra (BM25)</td><td>Índice invertido, sem vetores; o LLM recebe os resultados.</td><td>As perguntas usam os mesmos termos dos documentos (códigos, nomes de tela) e você quer algo simples de operar.</td></tr>
+    <tr><td>RAG híbrido + reranker</td><td>BM25 + vetores, fusão, reranker, top-k no prompt.</td><td>Base grande, perguntas em linguagem livre e termos exatos misturados. É o pipeline do exemplo.</td></tr>
+    <tr><td>RAG agêntico</td><td>O modelo decide quando buscar, reescreve a consulta e pode buscar várias vezes.</td><td>Perguntas que exigem juntar informação de vários lugares; custa mais chamadas e mais latência.</td></tr>
+  </table></div>
+
+  <h3>Ferramentas</h3>
+  <p>“Mais usada” aqui vem de dois números conferidos em dezembro de 2026: downloads do último mês no PyPI (<a href="https://pypistats.org/">pypistats.org</a>) e a pergunta de bancos de dados do <a href="https://survey.stackoverflow.co/2025/technology">Stack Overflow Developer Survey 2025</a>, que lista PostgreSQL (55,6%), Redis (28%) e Elasticsearch (16,7%), mas nenhum banco vetorial dedicado. Downloads de PyPI incluem CI e dependências transitivas, então comparam popularidade relativa, não usuários.</p>
+  <div class="tw"><table>
+    <tr><th>Papel</th><th>Ferramenta</th><th>O que faz</th><th>Downloads/mês (PyPI)</th></tr>
+    <tr><td rowspan="5">Índice vetorial</td><td>pgvector</td><td>Extensão do PostgreSQL: tipo <code>vector</code>, índices HNSW e IVFFlat.</td><td class="num">45,1M (cliente Python)</td></tr>
+    <tr><td>Qdrant</td><td>Banco vetorial dedicado, com filtros por payload.</td><td class="num">17,4M</td></tr>
+    <tr><td>FAISS</td><td>Biblioteca da Meta para busca de vizinhos (usada no paper original).</td><td class="num">13,7M (faiss-cpu)</td></tr>
+    <tr><td>Chroma</td><td>Banco vetorial embutido, comum em protótipos.</td><td class="num">7,5M</td></tr>
+    <tr><td>Weaviate · Pinecone · Milvus</td><td>Bancos vetoriais gerenciados ou distribuídos.</td><td class="num">5,8M · 4,9M · 3,3M</td></tr>
+    <tr><td>Busca por palavra</td><td>Elasticsearch / OpenSearch · rank-bm25</td><td>BM25 em servidor, com RRF nativo · BM25 em memória, em Python.</td><td class="num">16,7% no SO Survey · 10,4M</td></tr>
+    <tr><td>Embeddings e rerank</td><td>sentence-transformers</td><td>Roda modelos de embedding e cross-encoders localmente.</td><td class="num">22,6M</td></tr>
+    <tr><td rowspan="3">Orquestração</td><td>LangChain</td><td>Loaders, splitters, retrievers e chains prontos.</td><td class="num">162,0M</td></tr>
+    <tr><td>LlamaIndex</td><td>Framework focado em indexação e consulta de documentos.</td><td class="num">1,7M (pacote <code>llama-index</code>)</td></tr>
+    <tr><td>Haystack</td><td>Pipelines de busca e RAG.</td><td class="num">0,75M</td></tr>
+    <tr><td>Avaliação</td><td>Ragas</td><td>Métricas como faithfulness e context recall.</td><td class="num">1,3M</td></tr>
+  </table></div>
+
+  <h3>Produção</h3>
+  <p><b>Parâmetros para definir:</b></p>
+  <div class="tw"><table>
+    <tr><th>Parâmetro</th><th>Ponto de partida</th><th>Fonte</th></tr>
+    <tr><td>Tamanho do chunk</td><td>Algumas centenas de tokens, com sobreposição</td><td>Anthropic</td></tr>
+    <tr><td>k (trechos no prompt)</td><td>20 foi melhor que 10 e 5 nos testes; mais trechos podem distrair o modelo</td><td>Anthropic</td></tr>
+    <tr><td>Candidatos para o reranker</td><td>150 → manter 20</td><td>Anthropic</td></tr>
+    <tr><td>Constante do RRF</td><td><code>k = 60</code></td><td>Elasticsearch</td></tr>
+    <tr><td>HNSW <code>m</code> / <code>ef_construction</code></td><td>16 / 64 (padrões)</td><td>pgvector</td></tr>
+    <tr><td>HNSW <code>ef_search</code></td><td>40 (padrão); subir aumenta recall e custa velocidade</td><td>pgvector</td></tr>
+  </table></div>
+  <p><b>O que monitorar</b>, separando busca de geração:</p>
+  <ul>
+    <li><b>Retrieval</b>: recall@k num conjunto de perguntas com o chunk esperado (a Anthropic mede “1 − recall@20”); context precision e context recall do Ragas.</li>
+    <li><b>Geração</b>: faithfulness, a fração das afirmações da resposta que os trechos sustentam; response relevancy.</li>
+    <li><b>Operação</b>: taxa de “não sei”, latência por etapa, idade do índice em relação à fonte.</li>
+  </ul>
+  <p><b>Erros relatados por quem opera:</b></p>
+  <ul>
+    <li>Não ter um conjunto de avaliação. A recomendação da Anthropic é direta: “Always run evals”.</li>
+    <li>Só busca vetorial numa base cheia de códigos e IDs: perde as correspondências exatas.</li>
+    <li>Ignorar permissões na busca: o trecho de um documento restrito chega ao prompt de quem não podia vê-lo. Filtre por permissão no retriever, antes do modelo.</li>
+    <li>Trocar o modelo de embedding sem reindexar tudo.</li>
+    <li>Adicionar um filtro a uma consulta HNSW e não perceber que ela passou a devolver menos resultados.</li>
+  </ul>
+  <p>Os ganhos se somam. Nos testes da Anthropic, a falha de recuperação no top-20 caiu de 5,7% para 3,7% com embeddings contextuais (−35%), para 2,9% somando BM25 contextual (−49%), e para 1,9% com reranker (−67%).</p>
+</section>
+
+<!-- FAQ -->
+<section>
+  <div class="sh" style="--c:var(--blue)"><span class="ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01"/></svg></span>FAQ</div>
+  <h2>Perguntas de entrevista</h2>
+  <dl class="faq">
+    <div><dt>Como escolher o tamanho do chunk?</dt>
+      <dd>Comece com algumas centenas de tokens e sobreposição, e ajuste medindo recall@k num conjunto de perguntas. Chunk pequeno demais separa a pergunta da resposta (como <code>erros.md#0</code> e <code>#1</code> no exemplo); grande demais dilui o embedding e gasta contexto. Se o chunk certo já é recuperado e a resposta continua errada, o problema não é o chunking. <a href="https://www.anthropic.com/news/contextual-retrieval">Anthropic</a></dd></div>
+    <div><dt>O que é busca híbrida e por que usar?</dt>
+      <dd>É rodar busca por palavra (BM25) e busca vetorial juntas e fundir os rankings, normalmente com RRF. A vetorial acha sinônimos e paráfrases; a BM25 acha termos exatos, como <code>ERR-417</code> ou <code>TS-999</code>, que embeddings podem perder. Na Anthropic, somar BM25 levou a redução de falhas de 35% para 49%. <a href="https://www.anthropic.com/news/contextual-retrieval">Anthropic</a></dd></div>
+    <div><dt>Para que serve o reranker e onde ele entra?</dt>
+      <dd>Ele reordena os candidatos da busca pontuando cada par (pergunta, trecho), e entra entre a busca e o prompt. A busca inicial é rápida e ampla (150 candidatos); o reranker é mais caro e preciso, por isso roda só sobre esses candidatos e mantém os 20 melhores. Custa latência extra; nos testes, levou a redução de falhas de 49% para 67%. <a href="https://www.anthropic.com/news/contextual-retrieval">Anthropic</a></dd></div>
+    <div><dt>Como avaliar um sistema RAG?</dt>
+      <dd>Avaliando a busca e a geração separadamente. Busca: recall@k, context precision e context recall (o chunk certo veio?). Geração: faithfulness (as afirmações da resposta estão nos trechos?) e relevância da resposta. Assim você sabe se o erro veio de um trecho que não chegou ou de um modelo que não o usou. <a href="https://docs.ragas.io/en/stable/concepts/metrics/available_metrics/">Ragas</a></dd></div>
+    <div><dt>RAG elimina alucinação?</dt>
+      <dd>Não, ele reduz. O modelo passa a ter o fato no contexto e uma instrução para citar, mas ainda alucina se o trecho certo não for recuperado, se os trechos se contradisserem ou se ele ignorar a instrução. Por isso a resposta deve citar a fonte e o sistema deve aceitar “não sei”. <a href="https://arxiv.org/abs/2005.11401">Lewis et al.</a></dd></div>
+    <div><dt>Como manter o conhecimento atualizado?</dt>
+      <dd>Reindexando os documentos que mudam; o modelo não é retreinado. No paper original, trocar o índice de 2016 pelo de 2018 foi suficiente para atualizar as respostas. Na prática, a indexação trata criação, edição e exclusão por id de documento. <a href="https://arxiv.org/abs/2005.11401">Lewis et al.</a></dd></div>
+    <div><dt>Por que não colocar todos os documentos no contexto?</dt>
+      <dd>Depende do tamanho da base. Abaixo de ~200.000 tokens, colar tudo (com prompt caching) é uma opção válida e mais simples. Acima disso não cabe, custa cada token a cada pergunta e o modelo usa pior o que fica no meio de contextos longos. <a href="https://www.anthropic.com/news/contextual-retrieval">Anthropic</a> · <a href="https://arxiv.org/abs/2307.03172">Liu et al.</a></dd></div>
+    <div><dt>RAG ou fine-tuning?</dt>
+      <dd>RAG para conhecimento, fine-tuning para comportamento. Fatos que mudam ou precisam de fonte ficam num índice que se atualiza sem treino; fine-tuning grava no peso, com os limites que Lewis et al. apontam (difícil de revisar, sem proveniência). Fine-tuning serve para formato, tom ou uma tarefa específica, e os dois podem ser combinados. <a href="https://arxiv.org/abs/2005.11401">Lewis et al.</a></dd></div>
+    <div><dt>O que é HNSW e preciso de um banco vetorial?</dt>
+      <dd>HNSW é um índice aproximado em grafo para achar vizinhos próximos sem comparar com todos os vetores. Troca um pouco de recall por velocidade; no pgvector, tem consulta melhor que IVFFlat, mas build mais lento e mais memória. Para poucos milhares de chunks, um PostgreSQL com pgvector (ou até busca exata) basta; banco dedicado faz sentido em escala ou com filtros pesados. <a href="https://github.com/pgvector/pgvector">pgvector</a></dd></div>
+    <div><dt>Como respeitar permissões num RAG?</dt>
+      <dd>Filtrando por permissão no retriever, com metadados de acesso em cada chunk. Pedir ao LLM “não mostre dados restritos” não funciona: se o trecho chegou ao prompt, ele pode vazar. Com índices aproximados, confira se o filtro não reduziu o número de resultados. <a href="https://github.com/pgvector/pgvector">pgvector</a></dd></div>
+  </dl>
+</section>
+
+<!-- TERMS -->
+<section>
+  <div class="sh" style="--c:var(--purple)"><span class="ic"><svg viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/></svg></span>Termos</div>
+  <h2>Vocabulário</h2>
+  <dl class="terms">
+    <div><dt>RAG (Retrieval-Augmented Generation)</dt><dd>Técnica que busca trechos numa base externa e os entrega ao modelo para gerar a resposta. <span class="avoid">Evite: “treinar o modelo nos documentos”.</span></dd></div>
+    <div><dt>Memória paramétrica</dt><dd>O conhecimento guardado nos pesos do modelo durante o treino.</dd></div>
+    <div><dt>Memória não paramétrica</dt><dd>Conhecimento guardado fora do modelo, num índice que se atualiza sem treino.</dd></div>
+    <div><dt>Retriever</dt><dd>Componente que, dada a pergunta, devolve os trechos mais relevantes. <span class="avoid">Evite: “o banco vetorial” (o banco é só uma parte).</span></dd></div>
+    <div><dt>Chunk</dt><dd>Trecho de um documento que é indexado e recuperado como uma unidade. <span class="avoid">Evite: “pedaço”.</span></dd></div>
+    <div><dt>Embedding</dt><dd>Vetor numérico que representa o sentido de um texto; textos parecidos ficam próximos.</dd></div>
+    <div><dt>Índice vetorial</dt><dd>Estrutura que guarda embeddings e encontra os mais próximos de um vetor de consulta.</dd></div>
+    <div><dt>ANN (Approximate Nearest Neighbor)</dt><dd>Busca de vizinhos que aceita errar alguns para ser muito mais rápida que a busca exata.</dd></div>
+    <div><dt>HNSW</dt><dd>Índice ANN em grafo de várias camadas; padrão no pgvector e no FAISS do paper original.</dd></div>
+    <div><dt>BM25</dt><dd>Função de ranking por palavras baseada em TF-IDF, com normalização por tamanho e saturação de frequência.</dd></div>
+    <div><dt>Busca híbrida</dt><dd>Combinação de busca por palavra e busca vetorial num único ranking.</dd></div>
+    <div><dt>RRF (Reciprocal Rank Fusion)</dt><dd>Fusão de rankings que soma 1/(k + posição) de cada lista.</dd></div>
+    <div><dt>Reranker</dt><dd>Modelo que repontua pares (pergunta, trecho) para reordenar os candidatos.</dd></div>
+    <div><dt>Top-k</dt><dd>Os k trechos de maior pontuação que entram no prompt.</dd></div>
+    <div><dt>Recall@k</dt><dd>Fração das perguntas em que o trecho relevante está entre os k recuperados.</dd></div>
+    <div><dt>Faithfulness</dt><dd>Fração das afirmações da resposta que os trechos recuperados sustentam. <span class="avoid">Evite: “precisão da resposta”.</span></dd></div>
+    <div><dt>Alucinação</dt><dd>Afirmação gerada pelo modelo que não é sustentada pelos fatos nem pelo contexto.</dd></div>
+    <div><dt>Contextual Retrieval</dt><dd>Prefixar cada chunk com um resumo curto do documento, gerado por LLM, antes de indexar.</dd></div>
+  </dl>
+</section>
+
+<!-- CHECK -->
+<section>
+  <div class="sh" style="--c:var(--green)"><span class="ic"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="m9 12 2 2 4-4"/></svg></span>Verifique</div>
+  <h2>Aplique em casos novos</h2>
+
+  <div class="q">
+    <p class="qt">Um time tem um manual interno de 80 páginas (~30.000 tokens) que muda uma vez por ano. Querem um chatbot sobre ele. O que você recomenda primeiro?</p>
+    <button class="opt" data-ok="0">Banco vetorial dedicado com HNSW e reranker</button>
+    <button class="opt" data-ok="1">Colocar o manual inteiro no prompt, com prompt caching</button>
+    <button class="opt" data-ok="0">Fine-tuning do modelo no manual</button>
+    <p class="why">30.000 tokens está bem abaixo do limite de ~200.000 em que a Anthropic diz que dá para incluir a base inteira. Sem pipeline de busca, não há chunk que fique de fora. Se o manual crescer, aí o RAG passa a valer.</p>
+  </div>
+
+  <div class="q">
+    <p class="qt">Um e-commerce usa só busca vetorial. A pergunta “o pedido PX-88213 já saiu?” traz trechos sobre “acompanhar pedidos”, mas nenhum que cite PX-88213. O que muda primeiro?</p>
+    <button class="opt" data-ok="0">Aumentar o k de 20 para 100</button>
+    <button class="opt" data-ok="1">Adicionar BM25 e fundir os rankings (busca híbrida)</button>
+    <button class="opt" data-ok="0">Trocar por um modelo de linguagem maior</button>
+    <p class="why">Embeddings captam sentido e perdem correspondências exatas de códigos. O BM25 acha o token literal; o RRF junta as duas listas. Trocar o LLM não ajuda: o trecho nem chega a ele.</p>
+  </div>
+
+  <div class="q">
+    <p class="qt">Depois de trocar o modelo de embedding por um melhor, a qualidade das respostas despencou. Nada mais mudou. Causa mais provável?</p>
+    <button class="opt" data-ok="1">As perguntas são embutidas com o modelo novo e comparadas a chunks embutidos com o antigo</button>
+    <button class="opt" data-ok="0">O novo modelo tem mais dimensões, o que piora sempre a busca</button>
+    <button class="opt" data-ok="0">O reranker precisa ser retreinado</button>
+    <p class="why">Vetores de modelos diferentes não são comparáveis. É preciso reembutir todos os chunks com o novo modelo, e só então trocar a consulta.</p>
+  </div>
+
+  <div class="q">
+    <p class="qt">Na avaliação, o chunk com a resposta aparece no top-5 em 95% das perguntas, mas o faithfulness está em 0,6. Onde investigar?</p>
+    <button class="opt" data-ok="0">No chunking: os chunks estão pequenos demais</button>
+    <button class="opt" data-ok="1">Na geração: prompt, instrução de citar e ordem dos trechos</button>
+    <button class="opt" data-ok="0">No índice HNSW: aumentar ef_search</button>
+    <p class="why">Recall alto significa que a busca entrega o trecho. Faithfulness 0,6 significa que 40% das afirmações não estão nos trechos: o modelo está ignorando ou completando o contexto. É um problema de geração.</p>
+  </div>
+
+  <div class="q">
+    <p class="qt">No app da clínica, cada terapeuta só pode ver os prontuários dos próprios pacientes, e você quer um RAG sobre prontuários. Onde aplicar a permissão?</p>
+    <button class="opt" data-ok="0">No prompt: “não revele dados de pacientes de outras terapeutas”</button>
+    <button class="opt" data-ok="0">Na resposta: filtrar nomes de outros pacientes depois de gerar</button>
+    <button class="opt" data-ok="1">No retriever: filtrar por metadado de acesso, e conferir se o filtro com HNSW não reduziu os resultados</button>
+    <p class="why">O que não chega ao prompt não pode vazar. Instruções e filtros de saída falham; o filtro tem que estar na busca. Com HNSW, filtros podem cortar resultados, então use varredura iterativa ou aumente ef_search.</p>
+  </div>
+</section>
+
+<!-- SOURCES -->
+<section>
+  <div class="sh" style="--c:var(--sandc)"><span class="ic"><svg viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg></span>Fontes</div>
+  <h2>Para ir além</h2>
+  <ol class="src">
+    <li><a href="https://www.anthropic.com/news/contextual-retrieval">Introducing Contextual Retrieval</a>, Anthropic (2024). Pipeline híbrido, reranker, números de falha de recuperação e custos. <span class="next">Leia a seguir</span></li>
+    <li><a href="https://arxiv.org/abs/2005.11401">Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks</a>, Lewis et al., NeurIPS 2020. O paper que define RAG, com o experimento de troca de índice.</li>
+    <li><a href="https://github.com/pgvector/pgvector">pgvector README</a>. HNSW vs IVFFlat, parâmetros e o problema de filtros.</li>
+    <li><a href="https://arxiv.org/abs/2307.03172">Lost in the Middle: How Language Models Use Long Contexts</a>, Liu et al. (2023).</li>
+    <li><a href="https://www.elastic.co/docs/reference/elasticsearch/rest-apis/reciprocal-rank-fusion">Reciprocal rank fusion</a>, documentação do Elasticsearch, com link para o <a href="https://plg.uwaterloo.ca/~gvcormac/cormacksigir09-rrf.pdf">paper de Cormack et al.</a></li>
+    <li><a href="https://docs.ragas.io/en/stable/concepts/metrics/available_metrics/">Ragas: métricas disponíveis</a>. Definições de faithfulness, context precision e context recall.</li>
+    <li><a href="https://developers.openai.com/api/docs/guides/embeddings">OpenAI: Embeddings guide</a>. Dimensões, limite de entrada e páginas por dólar.</li>
+  </ol>
+</section>
+
+</main>
+<script>
+  document.querySelectorAll('.q').forEach(q => {
+    q.querySelectorAll('.opt').forEach(b => b.addEventListener('click', () => {
+      q.querySelectorAll('.opt').forEach(o => o.classList.remove('right','wrong'));
+      b.classList.add(b.dataset.ok === '1' ? 'right' : 'wrong');
+      q.querySelector('.opt[data-ok="1"]').classList.add('right');
+      q.classList.add('done');
+    }));
+  });
+</script>
+</body>
+</html>

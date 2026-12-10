@@ -46,6 +46,9 @@ const DARK = {
   "#8FB4E8": "#8FB4E8",
   "#8FB4E3": "#8FB4E3",
   "#7E8C9A": "#7E8C9A",
+  "#9FD6B4": "#9FD6B4", // destaque verde no bloco de código
+  "#8E2B24": "#FF7B72", // rótulo de erro escuro
+  "#22683F": "#6EE7A8", // rótulo de acerto escuro
 };
 
 const unmapped = new Set();
